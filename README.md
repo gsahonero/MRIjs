@@ -1,6 +1,35 @@
-# MRIjs: Interactive Bloch Simulator & Learning Notebooks
+# MRIjs: Interactive Bloch Simulator, 2D Imaging Pipeline & Learning Suite
 
-**MRIjs** is a client-side JavaScript engine and visual simulation environment for nuclear magnetic resonance (NMR) and magnetic resonance imaging (MRI) physics. It provides numerical solutions to the Bloch equations across arbitrary spin isochromats with real-time 3D vector graphics, interactive sequence manipulation, and dedicated interactive educational notebooks.
+[![Tests](https://github.com/gsahonero/MRIjs/actions/workflows/ci.yml/badge.svg)](https://github.com/gsahonero/MRIjs/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/gsahonero/MRIjs/graph/badge.svg)](https://codecov.io/gh/gsahonero/MRIjs)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+
+**MRIjs** is a zero-build, client-side JavaScript engine and visual simulation environment for nuclear magnetic resonance (NMR) and magnetic resonance imaging (MRI) physics. It provides numerical solutions to the Bloch equations across arbitrary spin isochromats with real-time 3D vector graphics, a modular 2D k-space acquisition/reconstruction pipeline, native Pulseq (`.seq`) support, an interactive 22-widget MRI Workshop, and bilingual (EN/ES) educational notebooks.
+
+---
+
+## 📚 Documentation
+
+- **[User Guide](docs/USER_GUIDE.md)** — How to use the 3D Isochromat Simulator, 2D Imaging Studio, Pulseq `.seq` runner, Workshop, and Bilingual Notebooks/Slides (plus offline deployment & hardware acceleration notes).
+- **[API Reference](docs/API_REFERENCE.md)** — Complete programmatic API (units, parameters, return values, and examples) for `bloch.js`, `pulseq.js`, `phantoms.js`, `noise.js`, `acquisition.js`, `reconstruction.js`, `mri-plots.js`, and `workshop/`.
+- **[Architecture](docs/ARCHITECTURE.md)** — System diagram, dual Browser/CommonJS module design, state ownership, performance profile, and extension points.
+- **[Testing & Code Coverage](docs/TESTING_AND_COVERAGE.md)** — Running the zero-dependency `node:test` suite, generating `coverage/lcov.info`, and configuring the Codecov badge.
+
+---
+
+## 🧩 Core Modules & Applications
+
+| Component | Entry / Module | Description |
+|---|---|---|
+| **3D Simulator & 2D Imaging Lab** | `index.html`, `app.js` | Interactive Three.js 3D magnetization vectors, FID/GRE/SE/Pulseq sequences, and 2D k-space/image reconstruction studio |
+| **Bloch Physics Solver** | `bloch.js` | Numerical Rodrigues rotation + $T_1$/$T_2$ relaxation engine (`BlochSimulator`) |
+| **Pulseq Open Standard** | `pulseq.js` | Parser, derivative run-length shape codec, and continuous timeline evaluator for `.seq` v1.2–v1.5 |
+| **Digital Phantoms** | `phantoms.js` | Multi-tissue BrainWeb 24×24, Shepp-Logan, 3D Sphere, Water+Fat, and geometric phantoms |
+| **2D Imaging Pipeline** | `acquisition.js`, `noise.js`, `reconstruction.js` | Cartesian 2D k-space acquisition, seeded complex Gaussian noise, 2D IDFT reconstruction, and Hamming apodization |
+| **Declarative Plotting** | `mri-plots.js` | KomaMRIPlots-inspired `AbstractPlotBackend` + Plotly.js `MRIPlots` backend |
+| **Interactive MRI Workshop** | `workshop.html`, `workshop/` | 22 self-contained interactive physics widgets (Larmor, $T_2^*$, 2D gradients, k-space, SENSE parallel imaging, etc.) |
+| **Interactive Benchmark Studio** | `benchmark.html`, `scripts/benchmark_bloch.js` | Reproducible browser & CLI performance benchmarks scaling up to **8,000,000 isochromats** (SoA + Workers) and GPU vs. CPU 3D WebGL checks |
+| **Learning Notebooks & Slides** | `notebooks/index.html`, `notebooks/slides.html` | Bilingual (EN/ES) Live Paper & Reveal.js interactive presentation deck |
 
 ---
 
@@ -67,20 +96,22 @@ No build step or Node compilation required. MRIjs runs directly in any modern we
 1. Open `index.html` in your browser for the full 3D Isochromat Simulation Lab.
 2. Click **"Learning Notebooks"** in the top navigation bar (or open `notebooks/index.html`) to launch the interactive learning notebooks.
 
-### Running Automated Physics & Translation Tests
+### Running Automated Tests & Code Coverage
 
-Run the standalone numerical physics and translation test suites using Node.js:
+MRIjs uses Node.js's built-in test runner and V8 LCOV coverage reporter (**Node.js ≥ 20**, zero external dependencies):
 
 ```bash
-# Run core Bloch equation solver tests (FID, GRE, SE)
-node test.js
+# Run dedicated unit & integration test suites (tests/*.test.js)
+npm test
 
-# Run Interactive Notebooks physics validation suite
-node test_notebooks.js
+# Run tests with V8 coverage table and generate coverage/lcov.info (for Codecov)
+npm run test:coverage
 
-# Run Bilingual Translation Engine validation suite
-node test_translations.js
+# Run all suites including legacy standalone validation scripts (notebooks, i18n, physics)
+npm run test:all
 ```
+
+See [docs/TESTING_AND_COVERAGE.md](docs/TESTING_AND_COVERAGE.md) for test organization and GitHub Actions / Codecov setup instructions.
 
 ### 🌐 Bilingual Support (English & Spanish)
 

@@ -120,11 +120,12 @@ function setModality(mode) {
 }
 
 function initReveal() {
-    if (!window.Reveal) return;
+    if (!window.Reveal || revealDeck) return;
 
+    const isEmbedded = Boolean(document.getElementById('viewPaper'));
     revealDeck = new Reveal(document.querySelector('.reveal'), {
         hash: true,
-        embedded: true,
+        embedded: isEmbedded,
         controls: true,
         progress: true,
         center: true,
@@ -144,6 +145,11 @@ function initReveal() {
     revealDeck.on('slidechanged', () => {
         updateAllVisuals('slide');
         if (window.lucide) lucide.createIcons();
+        requestAnimationFrame(() => {
+            if (typeof Chart !== 'undefined' && Chart.instances) {
+                Object.values(Chart.instances).forEach(c => c && typeof c.resize === 'function' && c.resize());
+            }
+        });
     });
 }
 

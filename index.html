@@ -6,11 +6,11 @@
     <title>MRIjs</title>
     <link rel="stylesheet" href="styles.css">
     
-    <!-- Libraries via CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Local Offline Vendor Libraries -->
+    <script src="vendor/three.min.js"></script>
+    <script src="vendor/OrbitControls.js"></script>
+    <script src="vendor/plotly.min.js"></script>
+    <script src="vendor/lucide.min.js"></script>
 </head>
 <body>
 
@@ -36,6 +36,12 @@
                     </div>
                 </div>
                 <div class="menu-item">
+                    <a href="workshop.html" class="menu-link-highlight" title="Taller Interactivo de MRI (Español)">
+                        <i data-lucide="presentation" style="width:14px; height:14px; vertical-align: middle; margin-right: 4px;"></i>
+                        Workshop
+                    </a>
+                </div>
+                <div class="menu-item">
                     <a href="notebooks/index.html" class="menu-link-highlight" title="Interactive Learning Notebooks">
                         <i data-lucide="graduation-cap" style="width:14px; height:14px; vertical-align: middle; margin-right: 4px;"></i>
                         Learning Notebooks
@@ -59,9 +65,21 @@
     </header>
 
     <div class="app-container">
-        <!-- 33% Left Panel: Controls -->
+        <!-- 33% Left Panel: Tabbed Controls -->
         <aside class="left-panel">
-            
+            <div class="sidebar-tabs" role="tablist">
+                <button type="button" class="sidebar-tab active" data-tab="tabSequence" role="tab" aria-selected="true">
+                    <i data-lucide="sliders" style="width:13px;height:13px;"></i> Sequence
+                </button>
+                <button type="button" class="sidebar-tab" data-tab="tabPhantoms" role="tab" aria-selected="false">
+                    <i data-lucide="layers" style="width:13px;height:13px;"></i> Phantoms
+                </button>
+                <button type="button" class="sidebar-tab" data-tab="tabImaging" role="tab" aria-selected="false">
+                    <i data-lucide="image" style="width:13px;height:13px;"></i> Imaging
+                </button>
+            </div>
+
+            <div id="tabSequence" class="sidebar-tab-pane active">
             <!-- Scenario Selector -->
             <div class="control-card">
                 <h3>Simulation Scenario</h3>
@@ -137,7 +155,7 @@
                 <div class="form-row" style="margin-bottom: 0.75rem;">
                     <div class="form-group">
                         <label for="simTimeInput">Sim Time (ms)</label>
-                        <input type="number" id="simTimeInput" value="300" min="10" max="2000" step="10">
+                        <input type="number" id="simTimeInput" value="500" min="10" max="2000" step="10">
                     </div>
                     <div class="form-group">
                         <label for="frameSelect">Frame</label>
@@ -161,8 +179,17 @@
                     </div>
                     <div id="paramTrGroup" class="form-group" style="display: none;">
                         <label for="trInput">TR (ms)</label>
-                        <input type="number" id="trInput" value="250" min="10" max="2000" step="10">
+                        <input type="number" id="trInput" value="200" min="10" max="2000" step="10">
                     </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0.5rem;">
+                    <label for="computeBackendSelect">Solver Backend / Precision</label>
+                    <select id="computeBackendSelect">
+                        <option value="auto">Auto (CPU / WebGPU f32)</option>
+                        <option value="gpu-f32">WebGPU Compute (f32 Fast)</option>
+                        <option value="cpu-f64">CPU SoA (f64 Exact)</option>
+                    </select>
                 </div>
                 
                 <!-- Timing warning display -->
@@ -171,120 +198,133 @@
                     <span id="parameterWarningText"></span>
                 </div>
             </div>
+            </div> <!-- /#tabSequence -->
 
-            <!-- Playback Controls -->
-            <div class="control-card playback-controls">
-                <h3>Animation Controls</h3>
-                <div class="media-btns">
-                    <button id="playPauseBtn" class="btn btn-primary" title="Animate Isochromats" aria-label="Play or pause isochromat animation">
-                        <i data-lucide="play"></i> Animate
-                    </button>
-                    <button id="resetBtn" class="btn" title="Reset Animation" aria-label="Reset simulation to initial state">
-                        <i data-lucide="rotate-ccw"></i> Reset
-                    </button>
-                </div>
-                <div class="form-group">
-                    <label>Playback Speed</label>
-                    <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.25rem;">
-                        <div class="btn-group speed-group" style="width: 100%;">
-                            <button class="btn speed-btn" data-speed="0.25" aria-label="Playback speed 0.25x">0.25x</button>
-                            <button class="btn speed-btn" data-speed="0.5" aria-label="Playback speed 0.5x">0.5x</button>
-                            <button class="btn speed-btn active" data-speed="1.0" aria-label="Playback speed 1x" style="border-color: var(--accent-blue);">1x</button>
-                            <button class="btn speed-btn" data-speed="2.0" aria-label="Playback speed 2x">2x</button>
-                            <button class="btn speed-btn" data-speed="5.0" aria-label="Playback speed 5x">5x</button>
-                            <button id="customSpeedBtn" class="btn speed-btn" data-speed="custom" aria-label="Custom playback speed">Custom</button>
+            <!-- Tab 2: Phantoms & Spin Groups -->
+            <div id="tabPhantoms" class="sidebar-tab-pane">
+                <!-- Phantom Presets Card -->
+                <div class="control-card">
+                    <h3>Phantom Presets</h3>
+                    <div class="form-group" style="margin-bottom: 0.5rem;">
+                        <label for="phantomPresetSelect">Geometry / Tissue Model</label>
+                        <select id="phantomPresetSelect">
+                            <option value="line_default">Default 1D Line</option>
+                            <option value="brainweb">BrainWeb Axial Slice (Discrete Model)</option>
+                            <option value="shepp_logan">Shepp-Logan (Multi-Tissue)</option>
+                            <option value="sphere">3D Sphere (Core + Shell)</option>
+                            <option value="circle">2D Circle (Disk)</option>
+                            <option value="square">2D Square Grid</option>
+                            <option value="water_fat">Water + Fat (Chemical Shift)</option>
+                            <option value="inhomog_fan">Inhomogeneity Fan (T₂* / SE)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.6rem;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <label for="phantomDensitySlider" style="margin:0;">Isochromat Density</label>
+                            <span id="phantomDensityVal" style="font-family:var(--font-mono);font-size:0.75rem;color:#38bdf8;">15</span>
                         </div>
-                        <div id="customSpeedInputGroup" style="display: none; align-items: center; gap: 0.5rem;">
-                            <input type="number" id="customSpeedInput" value="1.0" min="0.01" max="10.0" step="0.05" aria-label="Custom playback speed multiplier" style="flex: 1; padding: 0.25rem 0.5rem; font-size: 0.8rem; background: rgba(10, 13, 20, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary);">
-                            <span style="font-size: 0.8rem; color: var(--text-secondary);">x speed (0.01x - 10x)</span>
-                        </div>
+                        <input type="range" id="phantomDensitySlider" min="5" max="21" step="2" value="15" style="width:100%;margin-top:0.25rem;accent-color:#38bdf8;">
                     </div>
-                </div>
-            </div>
-
-            <!-- Isochromats List Card -->
-            <div class="control-card" style="flex: 1; display: flex; flex-direction: column; min-height: 200px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 0.5rem;">
-                    <h3 style="border: none; margin: 0; padding: 0;">Active Spins</h3>
-                    <div class="btn-group">
-                        <button id="addDefaultSpinBtn" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" title="Add spin at position" aria-label="Add new isochromat">
-                            <i data-lucide="plus" style="width: 12px; height: 12px;"></i> Add
-                        </button>
-                        <button id="clearSpinsBtn" class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" title="Clear all spins" aria-label="Clear all isochromats">
-                            <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i> Clear
-                        </button>
-                    </div>
-                </div>
-                
-                <div class="spin-list-container" style="flex: 1;">
-                    <table class="spin-table" aria-label="Active isochromats list">
-                        <thead>
-                            <tr>
-                                <th>Spin</th>
-                                <th>Pos (x)</th>
-                                <th>T1 (ms)</th>
-                                <th>T2 (ms)</th>
-                                <th>PD</th>
-                                <th>w (Hz)</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody id="spinListBody">
-                            <!-- Populated dynamically -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Physics Verification Card -->
-            <div class="control-card" style="margin-top: 0.25rem;">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 0.5rem;">
-                    <h3 style="border: none; margin: 0; padding: 0;">Physics Verification</h3>
-                    <button id="runTestsBtn" class="btn btn-primary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" title="Run physics tests" aria-label="Run automated physics verification tests">
-                        <i data-lucide="play" style="width: 12px; height: 12px;"></i> Run Tests
+                    <button id="loadPhantomBtn" type="button" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                        <i data-lucide="sparkles" style="width: 13px; height: 13px;"></i> Load Phantom
                     </button>
                 </div>
-                <div id="testResultsList" style="font-size: 0.75rem; display: flex; flex-direction: column; gap: 0.45rem;">
-                    <div id="testFidRow" style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary);">
-                        <i data-lucide="circle-dashed" style="width: 14px; height: 14px; color: var(--text-muted);"></i>
-                        <span>FID: Excitation & T2 Decay</span>
+
+                <!-- Grouped Isochromats Card -->
+                <div class="control-card" style="flex: 1; display: flex; flex-direction: column; min-height: 220px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 0.5rem;">
+                        <h3 style="border: none; margin: 0; padding: 0;">Spin Groups (<span id="spinCountBadge">0</span>)</h3>
+                        <div class="btn-group">
+                            <button id="addDefaultSpinBtn" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" title="Add spin at position" aria-label="Add new isochromat">
+                                <i data-lucide="plus" style="width: 12px; height: 12px;"></i> Add
+                            </button>
+                            <button id="clearSpinsBtn" class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" title="Clear all spins" aria-label="Clear all isochromats">
+                                <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i> Clear
+                            </button>
+                        </div>
                     </div>
-                    <div id="testGreRow" style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary);">
-                        <i data-lucide="circle-dashed" style="width: 14px; height: 14px; color: var(--text-muted);"></i>
-                        <span>GRE: Echo Peak at t = TE</span>
-                    </div>
-                    <div id="testSeRow" style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary);">
-                        <i data-lucide="circle-dashed" style="width: 14px; height: 14px; color: var(--text-muted);"></i>
-                        <span>SE: Spin Echo Refocus at t = TE</span>
-                    </div>
-                    <div id="testPulseqRow" style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary);">
-                        <i data-lucide="circle-dashed" style="width: 14px; height: 14px; color: var(--text-muted);"></i>
-                        <span>Pulseq: Import, Decompress & Solve</span>
+                    <div id="spinGroupsContainer" class="spin-groups-container">
+                        <!-- Populated dynamically with collapsible tissue groups -->
                     </div>
                 </div>
-            </div>
+            </div> <!-- /#tabPhantoms -->
+
+            <!-- Tab 3: Modular Acquisition, Noise & Reconstruction -->
+            <div id="tabImaging" class="sidebar-tab-pane">
+                <div class="control-card">
+                    <h3>Acquisition &amp; Reconstruction</h3>
+                    <div class="form-group" style="margin-bottom:0.6rem;">
+                        <label for="acqModeSelect">Acquisition Engine</label>
+                        <select id="acqModeSelect">
+                            <option value="analytical">Analytical Contrast + 2D FFT (Fast)</option>
+                            <option value="bloch-2d">Bloch 2D Simulation (Physics)</option>
+                        </select>
+                    </div>
+                    <div class="form-row" style="margin-bottom:0.6rem;">
+                        <div class="form-group">
+                            <label for="acqMatrixSelect">Matrix Size</label>
+                            <select id="acqMatrixSelect">
+                                <option value="16">16 × 16</option>
+                                <option value="24">24 × 24</option>
+                                <option value="32" selected>32 × 32</option>
+                                <option value="48">48 × 48</option>
+                                <option value="64">64 × 64</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="acqNoiseSlider">Noise σ (<span id="acqNoiseVal">0%</span>)</label>
+                            <input type="range" id="acqNoiseSlider" min="0" max="30" step="1" value="0" style="width:100%;accent-color:#38bdf8;">
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.6rem;font-size:0.76rem;">
+                        <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;color:var(--text-secondary);">
+                            <input type="checkbox" id="reconApodizeCheck" style="accent-color:#10b981;">
+                            Hamming Apodization
+                        </label>
+                        <button id="runReconBtn" type="button" class="btn btn-primary" style="padding:0.3rem 0.7rem;font-size:0.75rem;">
+                            <i data-lucide="cpu" style="width:13px;height:13px;"></i> Reconstruct
+                        </button>
+                    </div>
+                    <div id="reconMetaText" style="font-size:0.7rem;color:var(--text-secondary);font-family:var(--font-mono);"></div>
+                </div>
+                <div class="control-card" style="flex:1;display:flex;flex-direction:column;gap:0.5rem;min-height:320px;">
+                    <div id="reconKspacePlot" style="flex:1;min-height:150px;width:100%;"></div>
+                    <div id="reconImagePlot" style="flex:1;min-height:150px;width:100%;border-top:1px solid var(--border-color);padding-top:0.35rem;"></div>
+                </div>
+            </div> <!-- /#tabImaging -->
 
         </aside>
 
-        <!-- 67% Right Panel: Plots & 3D visualization -->
+        <!-- 67% Right Panel: Fixed Transport Bar + MRIPlots + 3D visualization -->
         <main class="right-panel">
-            
-            <!-- Top Panel: Signal Plot & Sequence Waveforms -->
-            <section class="plot-panel">
-                <div class="panel-header">
-                    <span class="panel-header-title">
-                        <i data-lucide="trending-up" style="width:14px; height:14px;"></i>
-                        Magnetization Signal & Sequence Waveforms
-                    </span>
-                    <span id="signalTimeDisplay" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-secondary);">t = 0.0 ms</span>
+            <!-- Fixed Playback & Time Scrubber Bar -->
+            <div class="transport-bar">
+                <button id="playPauseBtn" class="btn btn-primary" style="padding: 0.3rem 0.75rem; font-size: 0.78rem;" title="Animate Isochromats" aria-label="Play or pause isochromat animation">
+                    <i data-lucide="play" style="width: 13px; height: 13px;"></i> Animate
+                </button>
+                <button id="resetBtn" class="btn" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;" title="Reset Animation" aria-label="Reset simulation to initial state">
+                    <i data-lucide="rotate-ccw" style="width: 13px; height: 13px;"></i> Reset
+                </button>
+                <div class="btn-group speed-group">
+                    <button class="btn speed-btn" data-speed="0.25">0.25x</button>
+                    <button class="btn speed-btn" data-speed="0.5">0.5x</button>
+                    <button class="btn speed-btn active" data-speed="1.0" style="border-color: var(--accent-blue);">1x</button>
+                    <button class="btn speed-btn" data-speed="2.0">2x</button>
+                    <button class="btn speed-btn" data-speed="5.0">5x</button>
+                    <button id="customSpeedBtn" class="btn speed-btn" data-speed="custom">Custom</button>
                 </div>
-                <div class="chart-container-wrapper" style="display: flex; flex-direction: column; gap: 0.5rem; height: calc(100% - 24px);">
-                    <div style="flex: 1.2; position: relative; height: 60%;">
-                        <canvas id="signalChart"></canvas>
-                    </div>
-                    <div style="flex: 0.8; position: relative; height: 40%; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 0.25rem;">
-                        <canvas id="sequenceChart"></canvas>
-                    </div>
+                <div id="customSpeedInputGroup" style="display: none; align-items: center; gap: 0.35rem;">
+                    <input type="number" id="customSpeedInput" value="1.0" min="0.01" max="10.0" step="0.05" style="width: 58px; padding: 0.2rem 0.35rem; font-size: 0.75rem; background: rgba(10, 13, 20, 0.7); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary);">
+                </div>
+                <input type="range" id="timeScrubber" min="0" max="300" step="0.5" value="0" aria-label="Scrub simulation time" class="time-scrubber">
+                <span id="signalTimeDisplay" style="font-family: var(--font-mono); font-size: 0.78rem; color: #38bdf8; min-width: 78px; text-align: right;">t = 0.0 ms</span>
+            </div>
+
+            <!-- Top Panel: MRIPlots (Plotly.js) Signal & Sequence -->
+            <section class="plot-panel">
+                <div class="chart-container-wrapper" style="display: flex; flex-direction: column; gap: 0.35rem; height: 100%;">
+                    <div id="signalPlot" style="flex: 1.05; min-height: 0; width: 100%;"></div>
+                    <div id="sequencePlot" style="flex: 0.95; min-height: 0; width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.06);"></div>
                 </div>
             </section>
 
@@ -422,6 +462,12 @@
     <!-- Custom Scripts -->
     <script src="pulseq.js"></script>
     <script src="bloch.js"></script>
+    <script src="bloch-gpu.js"></script>
+    <script src="mri-plots.js"></script>
+    <script src="phantoms.js"></script>
+    <script src="noise.js"></script>
+    <script src="acquisition.js"></script>
+    <script src="reconstruction.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

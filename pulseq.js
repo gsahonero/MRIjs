@@ -223,6 +223,7 @@
                             const phaseId = parseInt(tokens[3], 10);
 
                             let timeShapeId = 0;
+                            let centerUs = null;
                             let delayUs = 0;
                             let freqHz = 0;
                             let phaseRad = 0;
@@ -231,6 +232,8 @@
                             if (version.major > 1 || (version.major === 1 && version.minor >= 5)) {
                                 // v1.5 format: id amp mag_id phase_id time_shape_id center delay freqPPM phasePPM freq phase use
                                 timeShapeId = parseInt(tokens[4], 10) || 0;
+                                const parsedCenter = parseFloat(tokens[5]);
+                                centerUs = isNaN(parsedCenter) ? null : parsedCenter;
                                 delayUs = parseFloat(tokens[6]) || 0;
                                 freqHz = parseFloat(tokens[9]) || 0;
                                 phaseRad = parseFloat(tokens[10]) || 0;
@@ -254,6 +257,7 @@
                                 magId,
                                 phaseId,
                                 timeShapeId,
+                                center: centerUs !== null ? centerUs * 1e-6 : null, // seconds if specified
                                 delay: delayUs * 1e-6, // convert us to seconds
                                 freq: freqHz,
                                 phase: phaseRad,
@@ -395,11 +399,14 @@
             this.delayLibrary = parsedData.delayLibrary || new Map();
             this.shapeLibrary = parsedData.shapeLibrary || new Map();
 
-            // Default raster times (seconds)
+            // Default raster times and dead times (seconds)
             this.blockDurationRaster = parseFloat(this.definitions.BlockDurationRaster) || 10e-6; // 10 us
             this.gradRasterTime = parseFloat(this.definitions.GradientRasterTime) || 10e-6;      // 10 us
             this.rfRasterTime = parseFloat(this.definitions.RadiofrequencyRasterTime) || 1e-6;   // 1 us
             this.adcRasterTime = parseFloat(this.definitions.AdcRasterTime) || 100e-9;           // 100 ns
+            this.rfDeadTime = parseFloat(this.definitions.rfDeadTime ?? this.definitions.RfDeadTime) || 0.0;
+            this.rfRingdownTime = parseFloat(this.definitions.rfRingdownTime ?? this.definitions.RfRingdownTime) || 0.0;
+            this.adcDeadTime = parseFloat(this.definitions.adcDeadTime ?? this.definitions.AdcDeadTime) || 0.0;
 
             this.name = this.definitions.Name || 'Unnamed Pulseq Sequence';
             this.fov = this.definitions.FOV || [0.2, 0.2, 0.005];
@@ -412,6 +419,46 @@
             this.adcEvents = [];
 
             this._buildTimeline(parsedData.rawBlocks || []);
+        }
+
+        _computeRfDuration(rf, blockDuration) {
+            const magShape = this.shapeLibrary.get(rf.magId);
+            const timeShape = rf.timeShapeId > 0 ? this.shapeLibrary.get(rf.timeShapeId) : null;
+            if (timeShape && timeShape.samples && timeShape.samples.length > 0) {
+                const lastSample = timeShape.samples[timeShape.samples.length - 1];
+                return lastSample > 1.0 ? lastSample * 1e-6 : lastSample * this.rfRasterTime;
+            }
+            if (magShape && magShape.numSamples > 2) {
+                return magShape.numSamples * this.rfRasterTime;
+            }
+            return Math.max(0, blockDuration - rf.delay);
+        }
+
+        _sampleShape(shape, tau, dur, timeShape = null) {
+            if (!shape || !shape.samples || shape.samples.length === 0) return 0.0;
+            const samples = shape.samples;
+            const len = samples.length;
+            if (len === 1) return samples[0];
+            if (len === 2 && samples[0] === samples[1]) return samples[0];
+
+            if (timeShape && timeShape.samples && timeShape.samples.length === len) {
+                const tSamples = timeShape.samples;
+                const scale = tSamples[len - 1] > 1.0 ? 1e-6 : this.rfRasterTime;
+                for (let k = 0; k < len - 1; k++) {
+                    const t0 = tSamples[k] * scale;
+                    const t1 = tSamples[k + 1] * scale;
+                    if (tau <= t1 || k === len - 2) {
+                        if (t1 <= t0) return samples[k];
+                        const alpha = Math.max(0.0, Math.min(1.0, (tau - t0) / (t1 - t0)));
+                        return samples[k] + alpha * (samples[k + 1] - samples[k]);
+                    }
+                }
+                return samples[len - 1];
+            }
+
+            if (dur <= 0) return samples[0];
+            const idx = Math.min(len - 1, Math.max(0, Math.floor((tau / dur) * len)));
+            return samples[idx];
         }
 
         _buildTimeline(rawBlocks) {
@@ -445,18 +492,10 @@
                 if (block.rf) {
                     const magShape = this.shapeLibrary.get(block.rf.magId);
                     const timeShape = block.rf.timeShapeId > 0 ? this.shapeLibrary.get(block.rf.timeShapeId) : null;
-                    let rfDuration = 0.0;
-
-                    if (timeShape && timeShape.samples && timeShape.samples.length > 0) {
-                        const lastSample = timeShape.samples[timeShape.samples.length - 1];
-                        // If time shape samples are in microseconds (e.g. 300 for 300us)
-                        rfDuration = lastSample > 1.0 ? lastSample * 1e-6 : lastSample * this.rfRasterTime;
-                    } else if (magShape && magShape.numSamples > 2) {
-                        rfDuration = magShape.numSamples * this.rfRasterTime;
-                    } else {
-                        // Block pulse: spans the block duration minus initial delay
-                        rfDuration = Math.max(0, block.duration - block.rf.delay);
-                    }
+                    const rfDuration = this._computeRfDuration(block.rf, block.duration);
+                    const rfCenter = (block.rf.center !== null && block.rf.center !== undefined)
+                        ? block.rf.center
+                        : 0.5 * rfDuration;
 
                     this.rfEvents.push({
                         ...block.rf,
@@ -464,6 +503,8 @@
                         blockStartTime: block.startTime,
                         absStartTime: block.startTime + block.rf.delay,
                         absEndTime: block.startTime + block.rf.delay + rfDuration,
+                        absCenterTime: block.startTime + block.rf.delay + rfCenter,
+                        rfCenter,
                         duration: rfDuration,
                         magSamples: magShape ? magShape.samples : new Float64Array([1.0, 1.0]),
                         phaseSamples: this.shapeLibrary.get(block.rf.phaseId)?.samples || null,
@@ -503,6 +544,7 @@
                         blockId: block.id,
                         absStartTime: block.startTime + block.adc.delay,
                         absEndTime: block.startTime + block.adc.delay + adcDur,
+                        absCenterTime: block.startTime + block.adc.delay + 0.5 * adcDur,
                         duration: adcDur
                     });
                 }
@@ -540,10 +582,11 @@
 
         /**
          * Computes the continuous RF rotation rate (omegaX, omegaY in rad/s),
-         * gradient field strength (Gx, Gy, Gz in Hz/m), and ADC activity at time t.
+         * 3-axis gradient fields (Gx, Gy, Gz in Hz/m and GxRad, GyRad, GzRad in rad/s/m),
+         * and ADC readout state at time t.
          *
          * @param {number} t - Time in seconds
-         * @returns {Object} - { omegaX, omegaY, G, Gx, Gy, Gz, isAdc, rfMag }
+         * @returns {Object} - { omegaX, omegaY, G, Gx, Gy, Gz, GxRad, GyRad, GzRad, isAdc, adcFreq, adcPhase, adcTau, rfMag }
          */
         getStateAt(t) {
             let omegaX = 0.0;
@@ -552,11 +595,19 @@
             let Gy = 0.0;
             let Gz = 0.0;
             let isAdc = false;
+            let adcFreq = 0.0;
+            let adcPhase = 0.0;
+            let adcTau = 0.0;
             let rfMag = 0.0;
 
             const block = this.findBlockAt(t);
             if (!block) {
-                return { omegaX, omegaY, G: 0.0, Gx, Gy, Gz, isAdc, rfMag };
+                return {
+                    omegaX, omegaY,
+                    G: 0.0, Gx, Gy, Gz,
+                    GxRad: 0.0, GyRad: 0.0, GzRad: 0.0,
+                    isAdc, adcFreq, adcPhase, adcTau, rfMag
+                };
             }
 
             // 1. Evaluate RF event if present in current block
@@ -564,45 +615,24 @@
                 const rfStart = block.startTime + block.rf.delay;
                 const magShape = this.shapeLibrary.get(block.rf.magId);
                 const timeShape = block.rf.timeShapeId > 0 ? this.shapeLibrary.get(block.rf.timeShapeId) : null;
-                let rfDur = 0.0;
-
-                if (timeShape && timeShape.samples && timeShape.samples.length > 0) {
-                    const lastSample = timeShape.samples[timeShape.samples.length - 1];
-                    rfDur = lastSample > 1.0 ? lastSample * 1e-6 : lastSample * this.rfRasterTime;
-                } else if (magShape && magShape.numSamples > 2) {
-                    rfDur = magShape.numSamples * this.rfRasterTime;
-                } else {
-                    rfDur = Math.max(0, block.duration - block.rf.delay);
-                }
+                const rfDur = this._computeRfDuration(block.rf, block.duration);
 
                 if (t >= rfStart && t < rfStart + rfDur) {
                     const tau = t - rfStart;
-                    let normMag = 1.0;
-
-                    if (magShape && magShape.samples && magShape.samples.length > 2) {
-                        const sampleIdx = Math.min(
-                            magShape.samples.length - 1,
-                            Math.floor(tau / (rfDur / magShape.samples.length))
-                        );
-                        normMag = magShape.samples[sampleIdx];
-                    } else if (magShape && magShape.samples && magShape.samples.length > 0) {
-                        normMag = magShape.samples[0];
-                    }
+                    const normMag = magShape
+                        ? this._sampleShape(magShape, tau, rfDur, timeShape)
+                        : 1.0;
 
                     // RF amplitude in Hz
                     const b1Hz = block.rf.amplitude * normMag;
                     rfMag = Math.abs(b1Hz);
 
-                    // Phase calculation: base phase + frequency rotation + phase shape
+                    // Phase calculation: base phase + frequency rotation + normalized [0,1] -> [0,2*pi] phase shape
                     let phase = block.rf.phase + 2.0 * Math.PI * block.rf.freq * tau;
                     if (block.rf.phaseId > 0) {
                         const phaseShape = this.shapeLibrary.get(block.rf.phaseId);
-                        if (phaseShape && phaseShape.samples && phaseShape.samples.length > 0) {
-                            const pIdx = Math.min(
-                                phaseShape.samples.length - 1,
-                                Math.floor(tau / this.rfRasterTime)
-                            );
-                            phase += phaseShape.samples[pIdx];
+                        if (phaseShape) {
+                            phase += 2.0 * Math.PI * this._sampleShape(phaseShape, tau, rfDur, timeShape);
                         }
                     }
 
@@ -613,7 +643,7 @@
                 }
             }
 
-            // 2. Evaluate Gradients (Gx, Gy, Gz)
+            // 2. Evaluate Gradients (Gx, Gy, Gz in Hz/m)
             const evalGrad = (grad) => {
                 if (!grad) return 0.0;
                 const gStart = block.startTime + grad.delay;
@@ -637,11 +667,7 @@
                     const dur = shape.numSamples * this.gradRasterTime;
                     const tRel = t - gStart;
                     if (tRel >= 0 && tRel < dur) {
-                        const sampleIdx = Math.min(
-                            shape.samples.length - 1,
-                            Math.floor(tRel / this.gradRasterTime)
-                        );
-                        return grad.amplitude * shape.samples[sampleIdx];
+                        return grad.amplitude * this._sampleShape(shape, tRel, dur, null);
                     }
                     return 0.0;
                 }
@@ -658,31 +684,84 @@
                 const adcDur = block.adc.numSamples * block.adc.dwell;
                 if (t >= adcStart && t < adcStart + adcDur) {
                     isAdc = true;
+                    adcFreq = block.adc.freq || 0.0;
+                    adcPhase = block.adc.phase || 0.0;
+                    adcTau = t - adcStart;
                 }
             }
 
-            // In MRIjs 1D coordinate model, isochromats are distributed along X.
-            // Convert gradient Gx (Hz/m) to visual angular precession rate (rad/s per unit distance).
-            // A typical sequence edge gradient is mapped so 30 Hz at x = 1.
-            // 2 * pi * Gx gives rad/s/m.
-            const G = 2.0 * Math.PI * Gx;
+            // Convert gradients from Hz/m to rad/s/m
+            const twoPi = 2.0 * Math.PI;
+            const GxRad = twoPi * Gx;
+            const GyRad = twoPi * Gy;
+            const GzRad = twoPi * Gz;
 
             return {
                 omegaX,
                 omegaY,
-                G,
+                G: GxRad,
                 Gx,
                 Gy,
                 Gz,
+                GxRad,
+                GyRad,
+                GzRad,
                 isAdc,
+                adcFreq,
+                adcPhase,
+                adcTau,
                 rfMag
             };
+        }
+
+        /**
+         * Returns sorted, deduplicated sequence event transition timestamps (seconds)
+         * for event-driven adaptive Bloch integration.
+         */
+        getBreakpoints() {
+            const pts = [0.0, this.totalDuration];
+            for (const b of this.blocks) {
+                pts.push(b.startTime, b.endTime);
+            }
+            for (const rf of this.rfEvents) {
+                pts.push(rf.absStartTime, rf.absEndTime);
+            }
+            for (const g of this.gradEvents) {
+                pts.push(g.absStartTime, g.absEndTime);
+                if (g.type === 'trap') {
+                    pts.push(g.absStartTime + g.riseTime, g.absStartTime + g.riseTime + g.flatTime);
+                }
+            }
+            for (const adc of this.adcEvents) {
+                pts.push(adc.absStartTime, adc.absEndTime);
+            }
+            pts.sort((a, b) => a - b);
+            const unique = [];
+            for (let i = 0; i < pts.length; i++) {
+                const v = pts[i];
+                if (v < 0 || v > this.totalDuration + 1e-12) continue;
+                if (unique.length === 0 || Math.abs(v - unique[unique.length - 1]) > 1e-11) {
+                    unique.push(v);
+                }
+            }
+            return unique;
+        }
+
+        /**
+         * Computes TE (seconds) from first excitation RF center to first ADC center, or null.
+         */
+        getTE() {
+            if (this.rfEvents.length === 0 || this.adcEvents.length === 0) return null;
+            const rf = this.rfEvents[0];
+            const adc = this.adcEvents[0];
+            return adc.absCenterTime - rf.absCenterTime;
         }
 
         /**
          * Returns human-readable sequence summary for display.
          */
         getSummary() {
+            const teSec = this.getTE();
             return {
                 name: this.name,
                 version: `${this.version.major}.${this.version.minor}.${this.version.revision}`,
@@ -691,6 +770,7 @@
                 numRfPulses: this.rfEvents.length,
                 numGradients: this.gradEvents.length,
                 numAdcReadouts: this.adcEvents.length,
+                teMs: teSec !== null ? teSec * 1000.0 : null,
                 fov: Array.isArray(this.fov) ? this.fov.join(' x ') : String(this.fov)
             };
         }
@@ -702,13 +782,15 @@
         /**
          * Generates a valid Pulseq (.seq) string for a Free Induction Decay (FID) sequence.
          */
-        static createSampleFid(flipAngleDeg = 90, durationMs = 200) {
-            const rfDurationMs = 2.0; // 2 ms RF pulse
+        static createSampleFid(flipAngleDeg = 90, durationMs = 200, opts = {}) {
+            const rfDurationMs = opts.rfDurationMs || 2.0;
+            const rfDeadTimeUs = opts.rfDeadTimeUs || 0;
             const rfDurationS = rfDurationMs / 1000.0;
-            const b1Hz = (flipAngleDeg / 360.0) / rfDurationS; // e.g. 125 Hz for 90 deg, 2 ms
+            const b1Hz = (flipAngleDeg / 360.0) / rfDurationS;
 
-            const rfDurRaster = Math.round(rfDurationMs / 0.01); // 10 us raster units
-            const waitDurMs = Math.max(1, durationMs - rfDurationMs);
+            const rfBlockMs = rfDurationMs + rfDeadTimeUs / 1000.0;
+            const rfDurRaster = Math.round(rfBlockMs / 0.01); // 10 us raster units
+            const waitDurMs = Math.max(1, durationMs - rfBlockMs);
             const waitDurRaster = Math.round(waitDurMs / 0.01);
 
             const numSamples = 512;
@@ -727,6 +809,7 @@ BlockDurationRaster 1e-05
 GradientRasterTime 1e-05
 RadiofrequencyRasterTime 1e-06
 AdcRasterTime 1e-07
+rfDeadTime ${(rfDeadTimeUs * 1e-6).toFixed(6)}
 Name Free_Induction_Decay_FID
 TotalDuration ${(durationMs / 1000.0).toFixed(4)}
 
@@ -735,7 +818,7 @@ TotalDuration ${(durationMs / 1000.0).toFixed(4)}
 2 ${waitDurRaster} 0 0 0 0 1 0
 
 [RF]
-1 ${b1Hz.toFixed(3)} 1 2 0 0 0 0
+1 ${b1Hz.toFixed(3)} 1 2 0 ${Math.round(rfDeadTimeUs)} 0 0
 
 [ADC]
 1 ${numSamples} ${dwellNs} 0 0 0
@@ -755,22 +838,25 @@ num_samples 2
         }
 
         /**
-         * Generates a valid Pulseq (.seq) string for a Gradient Echo (GRE) sequence with dephasing and rephasing lobes.
+         * Generates a valid Pulseq (.seq) string for a Gradient Echo (GRE) sequence
+         * with TE defined from excitation RF center to ADC readout center.
          */
-        static createSampleGRE(flipAngleDeg = 90, TE = 40, TR = 100) {
-            const rfDurationMs = 2.0; // 2 ms
+        static createSampleGRE(flipAngleDeg = 90, TE = 40, TR = 100, opts = {}) {
+            const rfDurationMs = opts.rfDurationMs || 2.0;
+            const rfDeadTimeUs = opts.rfDeadTimeUs || 0;
+            const gradAmpHzPerM = opts.gradAmpHzPerM || 30;
             const rfDurS = rfDurationMs / 1000.0;
             const b1Hz = (flipAngleDeg / 360.0) / rfDurS;
 
-            const rfDurRaster = Math.round(rfDurationMs / 0.01);
-            // Dephasing gradient duration: (TE - rfDuration) / 2
-            const dephaseDurMs = (TE - rfDurationMs) / 2.0;
+            const rfBlockMs = rfDurationMs + rfDeadTimeUs / 1000.0;
+            const rfDurRaster = Math.round(rfBlockMs / 0.01);
+            // Time from RF center to ADC center is TE, so from RF end to ADC center is TE - rfDurationMs/2
+            const halfEchoAfterRfEnd = Math.max(0.5, TE - rfDurationMs / 2.0);
+            const dephaseDurMs = halfEchoAfterRfEnd / 2.0;
             const dephaseDurRaster = Math.round(dephaseDurMs / 0.01);
-            // Readout rephasing gradient duration: TE - rfDurationMs
-            const readoutDurMs = TE - rfDurationMs;
+            const readoutDurMs = halfEchoAfterRfEnd;
             const readoutDurRaster = Math.round(readoutDurMs / 0.01);
-            // Remaining TR delay
-            const remainMs = Math.max(1.0, TR - rfDurationMs - dephaseDurMs - readoutDurMs);
+            const remainMs = Math.max(1.0, TR - rfBlockMs - dephaseDurMs - readoutDurMs);
             const remainRaster = Math.round(remainMs / 0.01);
 
             const dephaseUs = Math.round(dephaseDurMs * 1000);
@@ -792,6 +878,7 @@ BlockDurationRaster 1e-05
 GradientRasterTime 1e-05
 RadiofrequencyRasterTime 1e-06
 AdcRasterTime 1e-07
+rfDeadTime ${(rfDeadTimeUs * 1e-6).toFixed(6)}
 Name Gradient_Echo_GRE
 TotalDuration ${(TR / 1000.0).toFixed(4)}
 
@@ -802,11 +889,11 @@ TotalDuration ${(TR / 1000.0).toFixed(4)}
 4 ${remainRaster} 0 0 0 0 0 0
 
 [RF]
-1 ${b1Hz.toFixed(3)} 1 2 0 0 0 0
+1 ${b1Hz.toFixed(3)} 1 2 0 ${Math.round(rfDeadTimeUs)} 0 0
 
 [TRAP]
-1 -30 0 ${dephaseUs} 0 0
-2 30 0 ${readoutUs} 0 0
+1 ${-gradAmpHzPerM} 0 ${dephaseUs} 0 0
+2 ${gradAmpHzPerM} 0 ${readoutUs} 0 0
 
 [ADC]
 1 ${numSamples} ${dwellNs} 0 0 0
@@ -826,27 +913,33 @@ num_samples 2
         }
 
         /**
-         * Generates a valid Pulseq (.seq) string for a Spin Echo (SE) sequence (90° excitation and 180° refocusing).
+         * Generates a valid Pulseq (.seq) string for a Spin Echo (SE) sequence
+         * with TE defined from excitation RF center to ADC readout center.
          */
-        static createSampleSE(TE = 60, TR = 150) {
-            const rfDurationMs = 2.0; // 2 ms
-            const rfDurS = rfDurationMs / 1000.0;
-            const b1_90 = (90.0 / 360.0) / rfDurS;  // 90 deg pulse
-            const b1_180 = (180.0 / 360.0) / rfDurS; // 180 deg pulse
+        static createSampleSE(TE = 60, TR = 150, opts = {}) {
+            const rfDurationMs = opts.rfDurationMs || 2.0;
+            const refocusDurationMs = opts.refocusDurationMs || rfDurationMs;
+            const rfDeadTimeUs = opts.rfDeadTimeUs || 0;
+            const flipAngleDeg = opts.flipAngleDeg || 90.0;
+            const refocusFlipDeg = opts.refocusFlipDeg || 180.0;
+            const b1_90 = (flipAngleDeg / 360.0) / (rfDurationMs / 1000.0);
+            const b1_180 = (refocusFlipDeg / 360.0) / (refocusDurationMs / 1000.0);
 
-            const rfDurRaster = Math.round(rfDurationMs / 0.01);
-            // Delay from 90 end to 180 start: TE/2 - rfDuration
-            const delay1Ms = TE / 2.0 - rfDurationMs;
+            const rfBlockMs = rfDurationMs + rfDeadTimeUs / 1000.0;
+            const rf90DurRaster = Math.round(rfBlockMs / 0.01);
+            const rf180DurRaster = Math.round(refocusDurationMs / 0.01);
+
+            // Delay from 90 end to 180 start so centers are separated by TE/2
+            const delay1Ms = Math.max(0.1, TE / 2.0 - rfDurationMs / 2.0 - refocusDurationMs / 2.0);
             const delay1Raster = Math.round(delay1Ms / 0.01);
-            // Delay from 180 end to echo peak: TE/2 - rfDuration
-            const delay2Ms = TE / 2.0 - rfDurationMs;
-            const delay2Raster = Math.round(delay2Ms / 0.01);
-            // Remaining TR delay
-            const remainMs = Math.max(1.0, TR - 2 * rfDurationMs - delay1Ms - delay2Ms);
+            // ADC block centered at rfCenter + TE: half-ADC duration is TE/2 - refocusDurationMs/2
+            const adcBlockMs = Math.max(0.2, TE - refocusDurationMs);
+            const delay2Raster = Math.round(adcBlockMs / 0.01);
+            const remainMs = Math.max(1.0, TR - rfBlockMs - delay1Ms - refocusDurationMs - adcBlockMs);
             const remainRaster = Math.round(remainMs / 0.01);
 
             const numSamples = 256;
-            const dwellNs = Math.round((delay2Ms * 1e6) / numSamples);
+            const dwellNs = Math.round((adcBlockMs * 1e6) / numSamples);
 
             return `# Pulseq sequence file
 # Generated by MRIjs Pulseq Engine
@@ -861,18 +954,19 @@ BlockDurationRaster 1e-05
 GradientRasterTime 1e-05
 RadiofrequencyRasterTime 1e-06
 AdcRasterTime 1e-07
+rfDeadTime ${(rfDeadTimeUs * 1e-6).toFixed(6)}
 Name Spin_Echo_SE
 TotalDuration ${(TR / 1000.0).toFixed(4)}
 
 [BLOCKS]
-1 ${rfDurRaster} 1 0 0 0 0 0
+1 ${rf90DurRaster} 1 0 0 0 0 0
 2 ${delay1Raster} 0 0 0 0 0 0
-3 ${rfDurRaster} 2 0 0 0 0 0
+3 ${rf180DurRaster} 2 0 0 0 0 0
 4 ${delay2Raster} 0 0 0 0 1 0
 5 ${remainRaster} 0 0 0 0 0 0
 
 [RF]
-1 ${b1_90.toFixed(3)} 1 2 0 0 0 0
+1 ${b1_90.toFixed(3)} 1 2 0 ${Math.round(rfDeadTimeUs)} 0 0
 2 ${b1_180.toFixed(3)} 1 2 0 0 0 1.570796
 
 [ADC]
@@ -895,21 +989,20 @@ num_samples 2
         /**
          * Generates a valid Pulseq (.seq) string with an apodized Sinc RF pulse shape.
          */
-        static createSampleSinc(flipAngleDeg = 90, durationMs = 150) {
-            const rfDurationMs = 3.0; // 3 ms sinc pulse
+        static createSampleSinc(flipAngleDeg = 90, durationMs = 150, opts = {}) {
+            const rfDurationMs = opts.rfDurationMs || 3.0;
+            const rfDeadTimeUs = opts.rfDeadTimeUs || 0;
             const rfDurS = rfDurationMs / 1000.0;
             const numSamples = 100;
             const sincSamples = [];
 
             // Generate Hann-apodized sinc shape
-            let sincSum = 0;
             for (let i = 0; i < numSamples; i++) {
                 const t = (i / (numSamples - 1) - 0.5) * 8.0; // 4 zero crossings on each side
                 const sinc = t === 0 ? 1.0 : Math.sin(Math.PI * t) / (Math.PI * t);
                 const hann = 0.5 * (1.0 + Math.cos(2.0 * Math.PI * (i / (numSamples - 1) - 0.5)));
                 const val = Math.max(0, sinc * hann); // magnitude
                 sincSamples.push(val);
-                sincSum += val;
             }
 
             // Normalize peak to 1
@@ -922,14 +1015,16 @@ num_samples 2
             const flipAngleRad = (flipAngleDeg * Math.PI) / 180.0;
             const b1PeakHz = flipAngleRad / (2.0 * Math.PI * shapeIntegral);
 
-            const rfDurRaster = Math.round(rfDurationMs / 0.01);
-            const waitDurMs = Math.max(1, durationMs - rfDurationMs);
+            const rfBlockMs = rfDurationMs + rfDeadTimeUs / 1000.0;
+            const rfDurRaster = Math.round(rfBlockMs / 0.01);
+            const waitDurMs = Math.max(1, durationMs - rfBlockMs);
             const waitDurRaster = Math.round(waitDurMs / 0.01);
 
             const adcNumSamples = 512;
             const dwellNs = Math.round((waitDurMs * 1e6) / adcNumSamples);
 
             const shapeLines = normSamples.map(v => v.toFixed(6)).join('\n');
+            const rfRasterSec = (rfDurS / numSamples).toExponential(3);
 
             return `# Pulseq sequence file
 # Generated by MRIjs Pulseq Engine
@@ -942,8 +1037,9 @@ revision 0
 [DEFINITIONS]
 BlockDurationRaster 1e-05
 GradientRasterTime 1e-05
-RadiofrequencyRasterTime 3e-05
+RadiofrequencyRasterTime ${rfRasterSec}
 AdcRasterTime 1e-07
+rfDeadTime ${(rfDeadTimeUs * 1e-6).toFixed(6)}
 Name Selective_Sinc_Pulse
 TotalDuration ${(durationMs / 1000.0).toFixed(4)}
 
@@ -952,7 +1048,7 @@ TotalDuration ${(durationMs / 1000.0).toFixed(4)}
 2 ${waitDurRaster} 0 0 0 0 1 0
 
 [RF]
-1 ${b1PeakHz.toFixed(3)} 1 2 0 0 0 0
+1 ${b1PeakHz.toFixed(3)} 1 2 0 ${Math.round(rfDeadTimeUs)} 0 0
 
 [ADC]
 1 ${adcNumSamples} ${dwellNs} 0 0 0

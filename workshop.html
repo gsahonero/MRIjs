@@ -1,0 +1,789 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Física de la resonancia magnética: del momento magnético a la reconstrucción de imágenes</title>
+
+    <link rel="stylesheet" href="vendor/reveal.css">
+    <link rel="stylesheet" href="vendor/reveal-black.css">
+    <link rel="stylesheet" href="vendor/katex.min.css">
+    <script src="vendor/plotly.min.js"></script>
+    <script defer src="vendor/katex.min.js"></script>
+    <script defer src="vendor/auto-render.min.js"></script>
+    <script src="vendor/reveal.js"></script>
+
+    <script src="bloch.js"></script>
+    <script src="pulseq.js"></script>
+    <script src="mri-plots.js"></script>
+    <script src="workshop/widget-architecture.js"></script>
+    <script src="workshop/widget-interpreters.js"></script>
+    <script src="workshop/widget-descriptors.js"></script>
+
+    <link rel="stylesheet" href="workshop/workshop.css">
+</head>
+<body>
+    <div class="workshop-topbar">
+        <a class="topbar-btn" href="index.html" target="_blank">Simulador 3D MRIjs ↗</a>
+        <a class="topbar-btn" href="notebooks/index.html" target="_blank">Notebooks ↗</a>
+    </div>
+
+    <div class="reveal">
+        <div class="slides">
+
+            <!-- 1.1 Portada (Estilo página 1 del PDF) -->
+            <section class="cover-slide">
+                <div class="cover-affils">
+                    <div class="affil-item"><strong>ihealth</strong> Millennium Institute for Intelligent Healthcare Engineering</div>
+                    <div class="affil-item"><strong>UC | Chile</strong> Centro de Imágenes Biomédicas</div>
+                    <div class="affil-item"><strong>iibm</strong> Instituto de Ingeniería Biológica y Médica</div>
+                </div>
+                <div class="cover-main">
+                    <h1>Física de la resonancia magnética:<br>del momento magnético a la reconstrucción de imágenes</h1>
+                </div>
+                <div class="cover-author">
+                    <strong>Guillermo Sahonero Alvarez</strong><br>
+                    gsahonero [at] uc.cl · gsahonero.github.io
+                </div>
+            </section>
+
+            <!-- 1.2 Presentación personal (Estilo página 2 del PDF) -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> Centro de Imágenes Biomédicas | <strong>iibm</strong></div>
+                    <h2 class="slide-title">¿Quién está frente a ustedes hoy?</h2>
+                </div>
+                <div class="slide-body">
+                    <div>
+                        <p style="font-size:0.52em;margin:0 0 10px 0;">Guillermo Sahonero Alvarez — <code>gsahonero [at] uc.cl</code> · <code>gsahonero.github.io</code></p>
+                        <div class="facets-clean">
+                            <div class="facet-box"><strong>A researcher</strong>Imágenes biomédicas, simulación numérica y optimización en MRI.</div>
+                            <div class="facet-box"><strong>An entrepreneur</strong>Transferencia tecnológica desde el laboratorio.</div>
+                            <div class="facet-box"><strong>A bit of a graphics designer & video editor</strong>Visualización científica y comunicación visual.</div>
+                            <div class="facet-box"><strong>A bit of a musician</strong>Armónicos, frecuencias y Fourier fuera de la física.</div>
+                            <div class="facet-box"><strong>A reasonable brother and son</strong>Raíces en Bolivia y formación en Ingeniería Mecatrónica.</div>
+                            <div class="facet-box"><strong>A ton of a father and husband</strong>Lo más importante fuera de las ecuaciones.</div>
+                        </div>
+                    </div>
+                    <div class="citation-foot">Bloque 1 · Introducción (20 min exposición + 10 min experimentación)</div>
+                </div>
+            </section>
+
+            <!-- 1.3 Motivación -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Ver por dentro sin radiación ionizante</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li><strong>No invasiva:</strong> obtiene cortes anatómicos en cualquier plano.</li>
+                                <li><strong>Radiación no ionizante:</strong> usa campos magnéticos y ondas de radio (RF), no rayos X.</li>
+                                <li><strong>Tejidos blandos:</strong> distingue cerebro, médula, ligamentos y músculo con alto detalle.</li>
+                                <li><strong>Flexibilidad:</strong> la misma máquina genera contrastes T₁, T₂, FLAIR o angiografía cambiando la secuencia.</li>
+                            </ul>
+                            <div class="citation-foot">Lauterbur, <em>Nature</em> 242:190 (1973); Mansfield, <em>J. Phys. C</em> 10:L55 (1977); Haacke et al. (1999).</div>
+                        </div>
+                        <div class="col-widget" style="justify-content:center;padding:18px;gap:14px;">
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:0.46em;">
+                                <div style="border:1.5px solid #1b2152;padding:10px;"><strong>T₁-ponderado</strong><br>Grasa brillante, LCR oscuro. Anatomía cortical.</div>
+                                <div style="border:1.5px solid #1b2152;padding:10px;"><strong>T₂-ponderado</strong><br>LCR y edema brillantes. Sensible a patología.</div>
+                                <div style="border:1.5px solid #4472c4;padding:10px;"><strong>FLAIR</strong><br>Anula el LCR para revelar lesiones periventriculares.</div>
+                                <div style="border:1.5px solid #4472c4;padding:10px;"><strong>Angiografía (MRA)</strong><br>Visualiza flujo sanguíneo sin contraste yodado.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1.4 Spines e isótopos -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Un solo núcleo domina la clínica: el hidrógeno (¹H)</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Los núcleos con número impar de nucleones poseen momento magnético de spin $\vec{\mu} = \gamma \vec{I}$.</li>
+                                <li>Cada isótopo precesa a una frecuencia propia: $\omega_0 = \gamma B_0$.</li>
+                                <li><strong>¹H</strong> domina por abundancia biológica (agua y grasa) y alto $\gamma = 42.58\text{ MHz/T}$.</li>
+                                <li><strong>³¹P</strong>, <strong>²³Na</strong> y <strong>⁴³Ca</strong> permiten estudiar metabolismo, pero con señal órdenes de magnitud menor.</li>
+                            </ul>
+                            <div class="citation-foot">Bernstein, King & Zhou, <em>Handbook of MRI Pulse Sequences</em> (2004).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-isotopes" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1.5 Hardware B0 -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Construir B₀ exige superconductividad y homogeneidad en ppm</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li><strong>Permanentes / Resistivos (0.2–0.5 T):</strong> abiertos y de menor costo, con menor señal.</li>
+                                <li><strong>Superconductores (1.5–7 T):</strong> bobinas de NbTi enfriadas con helio líquido (~4 K) sin resistencia eléctrica.</li>
+                                <li><strong>Bobinas shim:</strong> corrigen imperfecciones del imán para lograr homogeneidad de partes por millón.</li>
+                                <li><strong>Seguridad:</strong> el campo $B_0$ permanece activo 24/7; riesgo proyectil con materiales ferromagnéticos.</li>
+                            </ul>
+                            <div class="citation-foot">Lvovsky et al., <em>Supercond. Sci. Technol.</em> 26:093001 (2013).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-b0-magnets" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1.6 Polarización y T1 -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Al entrar a B₀, la magnetización longitudinal crece según T₁</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Un ligero exceso térmico de spines se alinea con $B_0$, formando $M_z$.</li>
+                                <li>La recuperación hacia el equilibrio sigue $M_z(t) = M_0(1 - e^{-t/T_1})$.</li>
+                                <li>Cada tejido tiene su propio $T_1$: la grasa recupera rápido (~350 ms); el LCR lento (~3000 ms).</li>
+                                <li>$T_1$ aumenta con la intensidad de $B_0$.</li>
+                            </ul>
+                            <div class="citation-foot">Bloch, <em>Phys. Rev.</em> 70:460 (1946); Bottomley et al., <em>Med. Phys.</em> 11:425 (1984).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-t1-pol" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1.7 Distribuciones de frecuencia y T2* -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">No todas las inhomogeneidades decaen igual: T₂* depende de Δω</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Un <strong>isocroma</strong> agrupa spines sometidos al mismo campo local.</li>
+                                <li><strong>Constante ($\Delta\omega = 0$):</strong> sin desfase entre isocromas, no existe decaimiento $T_2^*$.</li>
+                                <li><strong>Gaussiana:</strong> dispersión suave produce caída tipo campana $e^{-(t/\tau)^2}$.</li>
+                                <li><strong>Lorentziana:</strong> produce el decaimiento exponencial clásico $e^{-t/T_2^*}$.</li>
+                            </ul>
+                            <div class="citation-foot">Haacke et al., Cap. 8 (1999); Castillo-Passi et al., <em>MRM</em> (2023).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-freq-dist" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1.8 Simulador de SNR -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Resolución, promedios y ancho de banda compiten por el mismo SNR</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>$$\text{SNR} \propto B_0 \cdot (\Delta x \Delta y \Delta z) \cdot \sqrt{\frac{N_{\text{avg}}}{BW}}$$</li>
+                                <li>Reducir el tamaño de voxel mejora el detalle, pero degrada fuertemente el SNR.</li>
+                                <li>Promediar ($N_{\text{avg}}$) mejora el SNR como $\sqrt{N_{\text{avg}}}$ a costa de multiplicar el tiempo de escaneo.</li>
+                            </ul>
+                            <div class="citation-foot">Edelstein et al., <em>Magn. Reson. Med.</em> 3:604–618 (1986).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-snr" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1.9 Experimentación 1 -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Experimentación 1 (10 minutos)</h2>
+                    <p class="slide-subtitle">Exploración guiada de B₀, distribuciones T₂* y SNR (3' + 3' + 4')</p>
+                </div>
+                <div class="lab-body">
+                    <ol>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/3">Isótopos</a> y <a href="#/4">Imanes B₀</a>: cambia $B_0$ entre <code>0.5 T</code>, <code>1.5 T</code> y <code>3.0 T</code>. Anota $f_0$ de $^1\text{H}$ y compara cuánto crece el SNR frente a la susceptibilidad.</li>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/6">Isocromas y T₂*</a>: fija <code>Velocidad: 0.25×</code>, pulsa <code>▶ Play</code> y compara $|M_{xy}(t)|$ bajo <em>Constante</em>, <em>Gaussiana</em> y <em>Lorentziana</em>.</li>
+                        <li><strong>(4 min)</strong> Ve al <a href="#/7">Simulador de SNR</a>: reduce <code>Voxel</code> de <code>2.0 mm</code> a <code>1.0 mm</code> y sube <code>Promedios (NEX)</code> hasta recuperar la claridad en el perfil 1D. ¿Cuántas veces más tardaría el examen?</li>
+                    </ol>
+                    <details class="lab-solution">
+                        <summary>Ver solución / resultados esperados</summary>
+                        <ul>
+                            <li><strong>1.</strong> $^1\text{H}$: $21.3\text{ MHz}$ (0.5 T), $63.9\text{ MHz}$ (1.5 T), $127.7\text{ MHz}$ (3.0 T). De 1.5 T a 3.0 T el SNR y la susceptibilidad se duplican ($2\times$).</li>
+                            <li><strong>2.</strong> <em>Constante</em> mantiene $|M_{xy}| = 100\%$ (sin $T_2^*$); <em>Gaussiana</em> cae suave al inicio; <em>Lorentziana</em> sigue decaimiento exponencial $e^{-t/T_2^*}$.</li>
+                            <li><strong>3.</strong> Reducir el voxel a la mitad en 3D baja el SNR $8\times$; como $\text{SNR}\propto\sqrt{\text{NEX}}$, recuperar el mismo SNR exige $\text{NEX} = 64\times$ más tiempo.</li>
+                        </ul>
+                    </details>
+                </div>
+            </section>
+
+            <!-- 2.1 Pulso B1 -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">La frecuencia y la fase de B₁ deciden hacia dónde cae la magnetización</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Las bobinas de RF emiten un campo transversal $B_1$ oscilando a $\omega_{rf}$.</li>
+                                <li>Solo en resonancia ($\omega_{rf} \approx \omega_0$) el torque logra inclinar $\vec{M}$ hacia el plano transversal.</li>
+                                <li>El ángulo de inclinación cumple $\alpha = \gamma \int B_1(t)\,dt$.</li>
+                                <li>La fase eléctrica de $B_1$ ($0^\circ, 90^\circ, \dots$) define el eje de rotación en el marco rotatorio.</li>
+                            </ul>
+                            <div class="citation-foot">Bernstein et al., Cap. 2 (2004).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-rf-nutation" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2.2 FID y T2 -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">La antena escucha el giro de Mxy mediante inducción de Faraday</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>La componente transversal $M_{xy}$ precesando induce voltaje alterno en la bobina receptora: la señal <strong>FID</strong>.</li>
+                                <li>La detección en cuadratura separa parte real ($M_x$) e imaginaria ($M_y$).</li>
+                                <li>Las interacciones entre spines vecinos causan un decaimiento irreversible gobernado por <strong>$T_2$</strong> ($T_2 \le T_1$).</li>
+                            </ul>
+                            <div class="citation-foot">Hahn, <em>Phys. Rev.</em> 80:580 (1950); Hoult & Richards, <em>JMR</em> (1976).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-fid-t2" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2.3 Bloch numérico -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Resolver las ecuaciones de Bloch con pasos Δt evita integrar a mano</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li><code>MRIjs</code> discretiza el tiempo en intervalos $\Delta t$ pequeños.</li>
+                                <li>En cada paso: <strong>(1)</strong> rota $\vec{M}$ alrededor del campo efectivo (fórmula de Rodrigues) y <strong>(2)</strong> aplica decaimiento exponencial $T_1$ y $T_2$.</li>
+                                <li>Pasos $\Delta t$ suficientemente pequeños convergen a la solución exacta sin resolver EDOs analíticamente.</li>
+                            </ul>
+                            <div class="citation-foot">Jaynes, <em>Phys. Rev.</em> 98:1099 (1955); <code>bloch.js</code> en MRIjs.</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-bloch-step" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2.4 Envolventes RF -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">La envolvente del pulso RF selecciona una rebanada del cuerpo</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Un pulso rectangular (<em>Hard</em>) excita un espectro ancho con lóbulos laterales.</li>
+                                <li>Un pulso <strong>Sinc</strong> ($\sin(x)/x$) aplicado junto con un gradiente $G_z$ excita un perfil rectangular en frecuencia = <strong>un corte (slice)</strong>.</li>
+                                <li>La potencia acumulada de RF determina la tasa de absorción específica (SAR).</li>
+                            </ul>
+                            <div class="citation-foot">Pauly et al., <em>IEEE TMI</em> 10:53–65 (1991).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-rf-envelope" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2.5 Experimentación 2 -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Experimentación 2 (10 minutos)</h2>
+                    <p class="slide-subtitle">Fase de B₁, Flip Angle y decaimiento FID en MRIjs 3D (3' + 4' + 3')</p>
+                </div>
+                <div class="lab-body">
+                    <ol>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/9">Pulso B₁</a>: con <code>Desajuste = 0 Hz</code>, cambia <code>Fase de B₁</code> de <code>0°</code> a <code>90°</code> y observa el intercambio $M_x \leftrightarrow M_y$. Luego prueba <code>Desajuste = 250 Hz</code>.</li>
+                        <li><strong>(4 min)</strong> Abre el <strong>Simulador 3D MRIjs</strong>: elige <code>Scenario: FID</code>, <code>Frame: Rotating</code>, <code>Flip Angle: 90°</code> y pulsa <code>Play</code> a <code>0.25×</code>. Repite con <code>Flip Angle: 180°</code> y compara $M_{xy}$ vs. $M_z$.</li>
+                        <li><strong>(3 min)</strong> En el mismo <strong>Simulador 3D</strong>, edita un isocroma bajando <code>T2</code> de <code>80 ms</code> a <code>30 ms</code> y observa qué ocurre con la envolvente del FID.</li>
+                    </ol>
+                    <a class="lab-link" href="index.html" target="_blank">Abrir Simulador 3D MRIjs ↗</a>
+                    <details class="lab-solution">
+                        <summary>Ver solución / resultados esperados</summary>
+                        <ul>
+                            <li><strong>1.</strong> Con fase <code>0°</code> $\vec{M}$ cae hacia $-y'$; con <code>90°</code> cae hacia $+x'$. Con desajuste de <code>250 Hz</code> la nutación falla y $M_z$ casi no cae al plano transversal.</li>
+                            <li><strong>2.</strong> Con <code>90°</code> se maximiza el FID ($|M_{xy}|\approx 100\%$, $M_z\approx 0$); con <code>180°</code> se invierte ($M_z\approx -1$) y la señal transversal es nula.</li>
+                            <li><strong>3.</strong> Con <code>T2 = 30 ms</code> el FID cae al 37% en 30 ms (más de $2.6\times$ más rápido que con <code>80 ms</code>).</li>
+                        </ul>
+                    </details>
+                </div>
+            </section>
+
+            <!-- 3.1 Matriz 2D de isocromas y gradientes -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Sin gradientes, todo el cuerpo precesa a la misma frecuencia</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Los gradientes lineales ($G_x, G_y, G_z$) suman una variación espacial: $\omega(\vec{r}) = \omega_0 + \gamma \vec{G}\cdot\vec{r}$.</li>
+                                <li>Las corrientes pulsadas en estas bobinas generan el ruido acústico característico por fuerza de Lorentz.</li>
+                                <li>Si el gradiente pierde linealidad en los bordes, las posiciones se codifican con distorsión geométrica.</li>
+                            </ul>
+                            <div class="citation-foot">Lauterbur, <em>Nature</em> (1973); Mansfield & Grannell, <em>J. Phys. C</em> (1973).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-grad-2d" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3.2 GRE -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Gradient Echo forma un eco rápido, pero es vulnerable a T₂*</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Un gradiente negativo desfasa los isocromas según su posición; invertir su polaridad los refasa formando un <strong>eco en $t = TE$</strong>.</li>
+                                <li>El gradiente bipolar no corrige las inhomogeneidades estáticas $\Delta B_0$, por lo que la señal decae con <strong>$T_2^*$</strong>.</li>
+                                <li>Al prescindir del pulso de $180^\circ$, permite tiempos de repetición ($TR$) muy cortos.</li>
+                            </ul>
+                            <div class="citation-foot">Haase et al., <em>J. Magn. Reson.</em> 67:258 (1986).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-seq-gre" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3.3 Spin Echo e IR -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Spin Echo recupera lo que el gradiente deja ir</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Un pulso de $180^\circ$ en $TE/2$ invierte la fase acumulada por $\Delta B_0$: los isocromas más rápidos quedan atrás y alcanzan a los lentos exactamente en $t = TE$.</li>
+                                <li>Recupera el desfase estático $\Delta B_0$, midiendo el decaimiento puro <strong>$T_2$</strong>.</li>
+                                <li><strong>Inversion Recovery (IR-SE):</strong> un pulso previo de $180^\circ$ permite anular un tejido específico en $t = TI$.</li>
+                            </ul>
+                            <div class="citation-foot">Hahn, <em>Phys. Rev.</em> 80:580 (1950); Carr & Purcell, <em>Phys. Rev.</em> 94:630 (1954).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-seq-se" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3.4 Contraste TE, TR, TI -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Elegir TE, TR y TI decide qué tejido brilla más</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li><strong>$TR$ corto + $TE$ corto:</strong> ponderación $T_1$.</li>
+                                <li><strong>$TR$ largo + $TE$ largo:</strong> ponderación $T_2$.</li>
+                                <li><strong>$TI \approx 2100\text{ ms}$:</strong> suprime LCR (FLAIR). <strong>$TI \approx 240\text{ ms}$:</strong> suprime grasa (STIR).</li>
+                            </ul>
+                            <div class="citation-foot">Bydder & Young, <em>J. Comput. Assist. Tomogr.</em> 9:659 (1985).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-contrast" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3.5 Experimentación 3 -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Experimentación 3 (10 minutos)</h2>
+                    <p class="slide-subtitle">Gradientes 2D, ecos GRE vs. SE en MRIjs y ajuste de contraste (3' + 4' + 3')</p>
+                </div>
+                <div class="lab-body">
+                    <ol>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/14">Gradientes 2D</a> (<code>Velocidad: 0.25×</code>): desmarca <code>Habilitar Gx</code>, marca <code>Habilitar Gy</code> y luego activa <code>Gradiente no lineal</code> para ver la distorsión en $\Delta f(x)$.</li>
+                        <li><strong>(4 min)</strong> Abre el <strong>Simulador 3D MRIjs</strong>: ejecuta <code>Scenario: GRE</code> con <code>TE = 60 ms</code> y luego cambia a <code>Scenario: SE</code> (<code>TE = 60 ms</code>). Compara la altura del eco en $t = TE$ (opcional: prueba un preset <code>Pulseq</code>).</li>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/17">Contraste TE/TR/TI</a>: ajusta <code>TI</code> hasta dejar el <strong>Agua / LCR</strong> cerca de <code>0%</code> (efecto FLAIR) manteniendo señal en Sustancia Gris.</li>
+                    </ol>
+                    <a class="lab-link" href="index.html" target="_blank">Abrir Simulador 3D MRIjs ↗</a>
+                    <details class="lab-solution">
+                        <summary>Ver solución / resultados esperados</summary>
+                        <ul>
+                            <li><strong>1.</strong> Con solo <code>Gy</code> activo, el gradiente de frecuencias gira $90^\circ$ (vertical) y $\Delta f(x)$ queda plano en <code>0 Hz</code>; la no linealidad curva los extremos.</li>
+                            <li><strong>2.</strong> En <code>TE = 60 ms</code>, <code>SE</code> produce un eco más alto que <code>GRE</code> porque el pulso de $180^\circ$ en <code>30 ms</code> refasa las inhomogeneidades $\Delta B_0$.</li>
+                            <li><strong>3.</strong> Con <code>TR ≥ 2500 ms</code> y <code>TI ≈ 2000–2100 ms</code> el Agua / LCR se anula cerca de <code>0%</code> (FLAIR) mientras la Sustancia Gris conserva señal.</li>
+                        </ul>
+                    </details>
+                </div>
+            </section>
+
+            <!-- 4.1 Fourier intuitivo -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Aproximar una imagen es sumar ondas espaciales</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Toda señal 1D o imagen 2D puede reconstruirse sumando ondas senoidales de distinta frecuencia y amplitud.</li>
+                                <li><strong>Bajas frecuencias:</strong> aportan la forma global y el brillo de regiones grandes.</li>
+                                <li><strong>Altas frecuencias:</strong> definen bordes afilados y detalles pequeños.</li>
+                            </ul>
+                            <div class="citation-foot">Bracewell, <em>The Fourier Transform and Its Applications</em> (2000).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-fourier-approx" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4.2 Espacio k -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">El centro del espacio k guarda el contraste; la periferia, los bordes</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>El espacio $k$ almacena los coeficientes de cada frecuencia espacial $(k_x, k_y)$.</li>
+                                <li>Filtrar la periferia conserva la anatomía general, pero desenfoca los contornos.</li>
+                                <li>Filtrar el centro deja únicamente los bordes de alto contraste.</li>
+                            </ul>
+                            <div class="citation-foot">Twieg, <em>Med. Phys.</em> 10:610–621 (1983); Ljunggren, <em>JMR</em> 54:338 (1983).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-kspace-waves" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4.3 Trayectorias -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Los gradientes conducen la trayectoria en el espacio k</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>La coordenada instantánea sigue el área acumulada de los gradientes: $\vec{k}(t) = \frac{\gamma}{2\pi}\int_0^t \vec{G}(\tau)\,d\tau$.</li>
+                                <li>$G_y$ selecciona la fila ($k_y$) y $G_x$ barre la línea durante la ventana de adquisición (ADC).</li>
+                            </ul>
+                            <div class="citation-foot">Kumar, Welti & Ernst, <em>J. Magn. Reson.</em> 18:69–83 (1975).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-kspace-traj" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4.4 Parallel Imaging + SENSE -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Saltar líneas acelera el escaneo, pero dobla la imagen — SENSE la desdobla</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Los arreglos de múltiples bobinas receptoras tienen perfiles de sensibilidad espacial distintos.</li>
+                                <li>Submuestrear líneas de fase ($R=2\times, 3\times$) reduce el tiempo, pero produce <strong>aliasing</strong>.</li>
+                                <li><strong>SENSE</strong> usa los mapas de sensibilidad de cada bobina para resolver el sistema lineal y desplegar la imagen.</li>
+                            </ul>
+                            <div class="citation-foot">Pruessmann et al. (SENSE), <em>Magn. Reson. Med.</em> 42:952–962 (1999).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-parallel-sense" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4.5 Experimentación 4 -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Experimentación 4 (10 minutos)</h2>
+                    <p class="slide-subtitle">Ondas de Fourier, centro vs. periferia del espacio k y SENSE (3' + 3' + 4')</p>
+                </div>
+                <div class="lab-body">
+                    <ol>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/19">Fourier por ondas</a>: sube <code>Nº de frecuencias</code> de <code>1</code> a <code>25</code> y anota desde qué valor se distinguen los ventrículos en 2D.</li>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/20">Espacio k</a>: alterna entre <code>Solo centro</code> y <code>Solo periferia</code> (radio <code>5 px</code>) y distingue dónde vive el contraste vs. los bordes.</li>
+                        <li><strong>(4 min)</strong> Ve a <a href="#/22">Parallel Imaging (SENSE)</a>: fija <code>R = 3×</code> con SENSE desmarcado para ver el <em>aliasing</em>, y luego marca <code>Habilitar reconstrucción SENSE</code>.</li>
+                    </ol>
+                    <details class="lab-solution">
+                        <summary>Ver solución / resultados esperados</summary>
+                        <ul>
+                            <li><strong>1.</strong> Entre <code>N = 10</code> y <code>N = 14</code> ya se distinguen los ventrículos y la lesión en 2D; con $N \le 4$ solo aparece la silueta borrosa.</li>
+                            <li><strong>2.</strong> <code>Solo centro</code> conserva contraste y brillo global (sin bordes nítidos); <code>Solo periferia</code> muestra exclusivamente los contornos.</li>
+                            <li><strong>3.</strong> Con <code>R = 3×</code> sin SENSE la imagen se dobla 3 veces (<em>aliasing</em>); al activar <code>SENSE</code>, los 4 mapas de sensibilidad despliegan el fantoma completo.</li>
+                        </ul>
+                    </details>
+                </div>
+            </section>
+
+            <!-- 5.1 Susceptibilidad -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Interfaces aire-tejido e implantes distorsionan B₀ localmente</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Diferencias de susceptibilidad magnética inducen dipolos locales $\Delta B_0$.</li>
+                                <li>En <strong>GRE</strong>, esto acelera el desfase $T_2^*$ provocando vacíos de señal; <strong>SE</strong> mitiga gran parte de la pérdida mediante el pulso de $180^\circ$.</li>
+                            </ul>
+                            <div class="citation-foot">Schenck, <em>Med. Phys.</em> 23:815–850 (1996).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-susceptibility" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5.2 Discretización 1D + 2D y Gibbs -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Truncar frecuencias en el espacio k crea anillos en 1D y 2D</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Adquirir una matriz finita ($16^2, 32^2, 64^2$) recorta las altas frecuencias.</li>
+                                <li>Además de pixelación, genera oscilaciones espurias paralelas a los bordes: el <strong>artefacto de Gibbs</strong>, visible tanto en el perfil 1D como en la imagen 2D.</li>
+                            </ul>
+                            <div class="citation-foot">Constable & Henkelman, <em>Magn. Reson. Med.</em> 17:108 (1991).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-discretization" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5.3 Movimiento -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">El movimiento durante el escaneo genera fantasmas en dirección de fase</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Las líneas de codificación de fase ($k_y$) se adquieren separadas por $TR$.</li>
+                                <li>Desplazamientos respiratorios o involuntarios introducen errores de fase entre líneas que se manifiestan como réplicas fantasma (<em>ghosting</em>).</li>
+                            </ul>
+                            <div class="citation-foot">Wood & Henkelman, <em>Med. Phys.</em> 12:143–151 (1985).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-motion" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5.4 Agua y Grasa -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Agua y grasa precesan con 3.5 ppm de diferencia</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>El entorno químico de la grasa apantalla ligeramente el campo $B_0$ ($\Delta f \approx 223\text{ Hz}$ a $1.5\text{ T}$, $\approx 447\text{ Hz}$ a $3\text{ T}$).</li>
+                                <li>Su interferencia periódica produce ciclos <em>In-Phase / Out-of-Phase</em> aprovechados en clínica.</li>
+                            </ul>
+                            <div class="citation-foot">Dixon, <em>Radiology</em> 153:189–194 (1984).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-water-fat" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5.5 Fat-Sat -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Apagar la grasa selectivamente con saturación espectral (Fat-Sat)</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Un pulso RF estrecho centrado solo en la frecuencia de la grasa, seguido de un gradiente <em>spoiler</em>, suprime su señal antes de excitar el agua.</li>
+                                <li>En secuencias rápidas ($TR \ll T_1$), la señal alcanza un estado estacionario atenuado.</li>
+                            </ul>
+                            <div class="citation-foot">Haase et al., <em>Phys. Med. Biol.</em> 30:341 (1985); Castillo-Passi et al., <em>MRM</em> (2023).</div>
+                        </div>
+                        <div class="col-widget">
+                            <div class="mri-widget" data-widget-id="w-fat-sat" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5.6 Q&A (Estilo página 23 del PDF) -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Preguntas y Respuestas (10 minutos)</h2>
+                </div>
+                <div class="lab-body">
+                    <p style="font-size:0.65em;color:#1b2152;font-weight:600;margin-bottom:20px;">
+                        • Hacer preguntas es una habilidad, responderlas es otra.
+                    </p>
+                    <ol>
+                        <li><strong>Mecatrónica / Electrónica / Biomédica:</strong> ¿Qué parte de la cadena (imán, gradientes, RF, secuencias Pulseq, reconstrucción) te interesa explorar?</li>
+                        <li><strong>Herramientas abiertas:</strong> Puedes continuar simulando secuencias en <code>MRIjs</code> y revisando los cuadernos computacionales.</li>
+                    </ol>
+                    <div style="display:flex;gap:12px;margin-top:12px;">
+                        <a class="lab-link" href="index.html" target="_blank">Simulador 3D MRIjs ↗</a>
+                        <a class="lab-link" style="background:#4472c4;" href="notebooks/index.html" target="_blank">Notebooks ↗</a>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const plotBackend = new MRIPlots();
+            const mountedWidgets = new Map();
+
+            function mountAllWidgets() {
+                document.querySelectorAll('.mri-widget[data-widget-id]').forEach(el => {
+                    const id = el.getAttribute('data-widget-id');
+                    const descriptor = WORKSHOP_DESCRIPTORS.get(id);
+                    if (!descriptor) return;
+                    const interpreter = mriWidgetRegistry.create(descriptor.engine);
+                    const ui = new HtmlWidgetUI(plotBackend);
+                    ui.mount(el, descriptor, interpreter);
+                    mountedWidgets.set(el, ui);
+                });
+            }
+
+            function syncActiveSlide(slideEl) {
+                mountedWidgets.forEach((ui, el) => {
+                    const isInside = slideEl ? slideEl.contains(el) : false;
+                    ui.setActive(isInside);
+                });
+            }
+
+            window.addEventListener('DOMContentLoaded', () => {
+                mountAllWidgets();
+
+                Reveal.initialize({
+                    width: 1280,
+                    height: 720,
+                    margin: 0.0,
+                    hash: true,
+                    transition: 'slide',
+                    controls: true,
+                    progress: true,
+                    slideNumber: 'c',
+                    center: false
+                });
+
+                Reveal.on('ready', (ev) => syncActiveSlide(ev.currentSlide));
+                Reveal.on('slidechanged', (ev) => syncActiveSlide(ev.currentSlide));
+
+                // Release focus from sliders/selects/checkboxes after interaction so ArrowRight/ArrowLeft continue advancing slides
+                document.querySelectorAll('.reveal input, .reveal select, .reveal button').forEach(el => {
+                    el.addEventListener('change', () => el.blur());
+                    el.addEventListener('pointerup', () => setTimeout(() => el.blur(), 0));
+                });
+
+                if (typeof renderMathInElement === 'function') {
+                    renderMathInElement(document.body, {
+                        delimiters: [
+                            { left: '$$', right: '$$', display: true },
+                            { left: '$', right: '$', display: false }
+                        ],
+                        throwOnError: false
+                    });
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

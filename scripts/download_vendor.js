@@ -25,7 +25,9 @@ const ASSETS = [
     { url: 'https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js', dest: 'reveal.js' },
     // Three.js
     { url: 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', dest: 'three.min.js' },
-    { url: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js', dest: 'OrbitControls.js' }
+    { url: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js', dest: 'OrbitControls.js' },
+    // Plotly.js
+    { url: 'https://cdn.plot.ly/plotly-2.35.2.min.js', dest: 'plotly.min.js' }
 ];
 
 function downloadFile(url, destPath) {
@@ -84,6 +86,28 @@ async function main() {
     console.log('\n===============================================');
     console.log(`Download Complete: ${successCount} / ${ASSETS.length} assets ready in vendor/`);
     console.log('===============================================\n');
+
+    // Download KaTeX font files referenced by katex.min.css into vendor/fonts/
+    const katexCssPath = path.join(VENDOR_DIR, 'katex.min.css');
+    if (fs.existsSync(katexCssPath)) {
+        const fontsDir = path.join(VENDOR_DIR, 'fonts');
+        if (!fs.existsSync(fontsDir)) fs.mkdirSync(fontsDir, { recursive: true });
+        const cssText = fs.readFileSync(katexCssPath, 'utf8');
+        const fontMatches = [...cssText.matchAll(/url\((fonts\/[^)]+)\)/g)].map(m => m[1]);
+        const uniqueFonts = [...new Set(fontMatches)];
+        let fontOk = 0;
+        for (const relFont of uniqueFonts) {
+            const url = `https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/${relFont}`;
+            const dest = path.join(VENDOR_DIR, relFont);
+            try {
+                await downloadFile(url, dest);
+                fontOk++;
+            } catch (e) {
+                console.log(`[FAILED] ${relFont} (${e.message})`);
+            }
+        }
+        console.log(`KaTeX Fonts: ${fontOk} / ${uniqueFonts.length} ready in vendor/fonts/\n`);
+    }
 }
 
 main();

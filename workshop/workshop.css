@@ -1,0 +1,432 @@
+/* MRIjs Workshop Styles — Clean Academic Style matching Author's PDF */
+:root {
+    --navy: #1b2152;
+    --navy-dark: #14193f;
+    --sky-bar: #8ec5fc;
+    --ink: #1e2356;
+    --ink-muted: #475569;
+    --bg-white: #ffffff;
+    --surface-soft: #f8fafc;
+    --border-light: #cbd5e1;
+    --accent-blue: #2563eb;
+    --accent-green: #5fa346;
+}
+
+body {
+    background: var(--bg-white);
+    color: var(--ink);
+    font-family: 'Calibri', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    margin: 0;
+    overflow: hidden;
+}
+
+/* Subtle top-right utility links without heavy floating bars */
+.workshop-topbar {
+    position: fixed;
+    top: 10px;
+    right: 18px;
+    z-index: 100;
+    display: flex;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.topbar-btn {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    text-decoration: none;
+    padding: 4px 11px;
+    border-radius: 4px;
+    font-weight: 500;
+    transition: background 0.15s;
+}
+
+.topbar-btn:hover {
+    background: rgba(255, 255, 255, 0.26);
+}
+
+.reveal .slides section {
+    text-align: left;
+    height: 100%;
+    padding: 0 !important;
+    box-sizing: border-box;
+    background: var(--bg-white);
+    color: var(--ink);
+}
+
+.reveal h1,
+.reveal h2,
+.reveal h3,
+.reveal h4 {
+    text-transform: none;
+}
+
+/* Cover Slide (Matches PDF Page 1) */
+.reveal .slides section.cover-slide {
+    background: var(--navy);
+    color: #ffffff;
+    border-left: 14px solid var(--sky-bar);
+    padding: 40px 56px !important;
+    display: flex !important;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.cover-affils {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+    font-size: 0.44em;
+    color: #e2e8f0;
+}
+
+.cover-affils .affil-item strong {
+    font-size: 1.55em;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+    margin-right: 6px;
+}
+
+.cover-main h1 {
+    font-size: 1.28em !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    line-height: 1.18 !important;
+    margin: 0 0 18px 0 !important;
+}
+
+.cover-author {
+    font-size: 0.52em;
+    color: #f1f5f9;
+    line-height: 1.5;
+}
+
+/* Content Slide Top Navy Banner (Matches PDF Pages 3–23) */
+.slide-banner {
+    background: linear-gradient(135deg, var(--navy) 0%, #263173 100%);
+    color: #ffffff;
+    padding: 12px 34px 14px 34px;
+    border-bottom: 3px solid var(--sky-bar);
+}
+
+.banner-affils {
+    font-size: 0.34em;
+    color: #cbd5e1;
+    letter-spacing: 0.02em;
+    margin-bottom: 6px;
+}
+
+.banner-affils strong {
+    color: #ffffff;
+    margin-right: 4px;
+}
+
+.slide-title {
+    font-size: 0.78em !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    margin: 0 !important;
+    line-height: 1.18 !important;
+}
+
+.slide-subtitle {
+    font-size: 0.44em;
+    color: #e2e8f0;
+    margin: 3px 0 0 0;
+    font-weight: 400;
+}
+
+/* Main White Body */
+.slide-body {
+    padding: 14px 34px 26px 34px;
+    height: calc(100% - 114px);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Two-column layout: [ Content | Interactive Widget ] */
+.two-col {
+    display: grid;
+    grid-template-columns: 0.88fr 1.32fr;
+    gap: 24px;
+    height: 100%;
+    align-items: stretch;
+}
+
+.col-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 0.49em;
+    line-height: 1.48;
+    color: var(--ink);
+    padding-right: 4px;
+}
+
+.col-content ul {
+    margin: 6px 0 10px 20px;
+    padding: 0;
+}
+
+.col-content li {
+    margin-bottom: 9px;
+}
+
+.citation-foot {
+    font-size: 0.78em;
+    color: var(--ink-muted);
+    margin-top: auto;
+    padding-top: 8px;
+}
+
+/* Interactive Widget Area on White Background */
+.col-widget {
+    background: var(--bg-white);
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.mri-widget-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 6px;
+}
+
+.mri-widget-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    background: var(--surface-soft);
+    border: 1px solid #e2e8f0;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 0.37em;
+}
+
+.mri-ctrl-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mri-ctrl-item label {
+    color: var(--ink);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.mri-ctrl-val {
+    color: var(--accent-blue);
+    font-weight: 700;
+}
+
+.mri-ctrl-item input[type="range"] {
+    width: 96px;
+    accent-color: var(--navy);
+    cursor: pointer;
+}
+
+.mri-ctrl-item select {
+    background: #ffffff;
+    color: var(--ink);
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 1em;
+}
+
+.mri-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    color: var(--ink) !important;
+    font-weight: 600 !important;
+}
+
+.mri-checkbox-label input[type="checkbox"] {
+    accent-color: var(--accent-green);
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+}
+
+.mri-playback-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-soft);
+    border: 1px solid #e2e8f0;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.36em;
+}
+
+.mri-pb-btn {
+    background: var(--navy);
+    border: 1px solid var(--navy);
+    color: #ffffff;
+    border-radius: 4px;
+    padding: 2px 10px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.mri-pb-btn:hover {
+    background: #2b3582;
+}
+
+.mri-speed-label select {
+    background: #ffffff;
+    color: var(--ink);
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    padding: 1px 5px;
+}
+
+.mri-pb-scrubber {
+    flex: 1;
+    accent-color: var(--navy);
+}
+
+.mri-views-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    min-height: 0;
+}
+
+.mri-views-grid.mri-views-count-1 {
+    grid-template-columns: 1fr;
+}
+
+.mri-view-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    position: relative;
+    min-height: 170px;
+    overflow: hidden;
+}
+
+.mri-view-span-2 {
+    grid-column: span 2;
+}
+
+.mri-plot-canvas {
+    width: 100%;
+    height: 100%;
+}
+
+.mri-widget-readout {
+    background: var(--surface-soft);
+    border-top: 1px solid #e2e8f0;
+    padding: 4px 10px;
+    font-size: 0.36em;
+    color: var(--ink-muted);
+}
+
+.mri-widget-readout b {
+    color: var(--ink);
+}
+
+/* Personal Slide ("Quién soy") */
+.facets-clean {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.facet-box {
+    border: 1.5px solid #4472c4;
+    background: #ffffff;
+    padding: 10px 14px;
+    font-size: 0.46em;
+    color: var(--ink);
+}
+
+.facet-box strong {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--navy);
+}
+
+/* Experimentation 10-min Slides */
+.lab-body {
+    padding: 34px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: calc(100% - 104px);
+    box-sizing: border-box;
+}
+
+.lab-body ol {
+    font-size: 0.54em;
+    line-height: 1.65;
+    color: var(--ink);
+    max-width: 960px;
+}
+
+.lab-body li {
+    margin-bottom: 12px;
+}
+
+.lab-link {
+    display: inline-block;
+    margin-top: 12px;
+    background: var(--navy);
+    color: #ffffff !important;
+    font-weight: 600;
+    font-size: 0.48em;
+    padding: 8px 18px;
+    border-radius: 4px;
+    text-decoration: none;
+    width: fit-content;
+}
+
+.lab-solution {
+    margin-top: 14px;
+    max-width: 960px;
+    border-left: 3px solid var(--accent-green);
+    background: var(--surface-soft);
+    padding: 8px 14px;
+    font-size: 0.44em;
+    line-height: 1.48;
+    color: var(--ink);
+}
+
+.lab-solution summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--navy);
+    user-select: none;
+}
+
+.lab-solution ul {
+    margin: 8px 0 2px 18px;
+    padding: 0;
+}
+
+.lab-solution li {
+    margin-bottom: 5px;
+}
+
+.slide-num {
+    position: absolute;
+    bottom: 10px;
+    right: 18px;
+    font-size: 0.36em;
+    color: var(--ink-muted);
+}

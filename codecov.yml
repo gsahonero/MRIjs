@@ -1,0 +1,19 @@
+coverage:
+  precision: 2
+  round: down
+  range: "70...100"
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 2%
+    patch:
+      default:
+        target: 80%
+
+ignore:
+  - "tests/**"
+  - "vendor/**"
+  - "scripts/**"
+  - "test*.js"
+  - "notebooks/translations.js"

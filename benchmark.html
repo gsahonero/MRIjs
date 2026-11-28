@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MRIjs Interactive Performance Benchmark Studio</title>
+<style>
+  :root {
+    --bg: #0b1020; --card: #131a2e; --border: #253052;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8;
+    --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 1.65rem; }
+  .subtitle { color: var(--muted); margin: 0 0 18px; font-size: 0.95rem; }
+  .hw-banner {
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+    padding: 12px 16px; border-radius: 10px; background: var(--card);
+    border: 1px solid var(--border); margin-bottom: 18px; font-size: 0.9rem;
+  }
+  .badge {
+    padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 0.8rem;
+  }
+  .badge.gpu { background: rgba(16,185,129,0.18); color: var(--green); border: 1px solid var(--green); }
+  .badge.sw  { background: rgba(239,68,68,0.18); color: var(--red); border: 1px solid var(--red); }
+  .controls {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 12px; padding: 16px; border-radius: 10px; background: var(--card);
+    border: 1px solid var(--border); margin-bottom: 18px;
+  }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 0.82rem; color: var(--muted); }
+  select, input {
+    padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: #0d1324; color: var(--text); font-size: 0.9rem;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; align-items: center; }
+  button {
+    padding: 10px 15px; border-radius: 8px; border: none; cursor: pointer;
+    font-weight: 600; font-size: 0.88rem; background: var(--green); color: #051b14;
+  }
+  button.secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #status { color: var(--amber); font-size: 0.88rem; font-family: monospace; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 16px;
+  }
+  .plot { width: 100%; height: 350px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  #glViewport { width: 640px; height: 360px; position: fixed; left: -9999px; top: -9999px; }
+</style>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/plotly.min.js"></script>
+<script src="bloch.js"></script>
+<script src="bloch-gpu.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>MRIjs Interactive Performance Benchmark Studio</h1>
+  <p class="subtitle">Reproducible 3-scenario Bloch physics benchmark: <strong>GPU (WebGPU)</strong> vs. <strong>CPU Single-Thread (1T)</strong> vs. <strong>CPU Max Threads (Web Workers)</strong> up to 8,000,000 isochromats, plus 3D WebGL InstancedMesh rendering.</p>
+
+  <div class="hw-banner" id="hwBanner">Detecting WebGL, WebGPU &amp; CPU capabilities...</div>
+
+  <div class="controls">
+    <label>Sequence Scenario
+      <select id="scenarioSel">
+        <option value="GRE" selected>GRE (Gradient Echo)</option>
+        <option value="SE">SE (Spin Echo)</option>
+        <option value="FID">FID (Free Induction Decay)</option>
+      </select>
+    </label>
+    <label>CPU Precision
+      <select id="precSel">
+        <option value="f32" selected>Float32 (matches GPU f32)</option>
+        <option value="f64">Float64 (IEEE-754 double)</option>
+      </select>
+    </label>
+    <label>Max Isochromats
+      <select id="maxNSel">
+        <option value="100000">100,000</option>
+        <option value="1000000">1,000,000 (1M)</option>
+        <option value="4000000">4,000,000 (4M)</option>
+        <option value="8000000" selected>8,000,000 (8M)</option>
+      </select>
+    </label>
+    <label>GPU Adapter Profile
+      <select id="gpuProfileSel">
+        <option value="high-performance" selected>High-Performance (Discrete GPU)</option>
+        <option value="low-power">Low-Power (Integrated GPU)</option>
+        <option value="fallback">Software Fallback (CPU WebGPU)</option>
+      </select>
+    </label>
+    <label>Sim Horizon [ms]
+      <input id="simTimeIn" type="number" value="200" min="10" max="500" step="10">
+    </label>
+    <label>Time Step dt [ms]
+      <input id="dtIn" type="number" value="0.2" min="0.05" max="2" step="0.05">
+    </label>
+  </div>
+
+  <div class="actions">
+    <button id="runAll3Btn">Run All 3 Scenarios (GPU vs CPU 1T vs CPU MaxT)</button>
+    <button id="runGpuBtn" class="secondary">GPU (WebGPU)</button>
+    <button id="runCpu1Btn" class="secondary">CPU Single-Thread (1T)</button>
+    <button id="runCpuMaxBtn" class="secondary">CPU Max Threads</button>
+    <button id="run3DBtn" class="secondary">3D WebGL (InstancedMesh)</button>
+    <button id="exportBtn" class="secondary" disabled>Export JSON</button>
+    <span id="status">Ready.</span>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div id="blochPlot" class="plot"></div></div>
+    <div class="card"><div id="throughputPlot" class="plot"></div></div>
+  </div>
+
+  <div class="card" id="renderCard" style="display:none;">
+    <div id="renderPlot" class="plot"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 10px;font-size:1rem;">Measured Results</h3>
+    <table id="resTable">
+      <thead><tr><th>Scenario</th><th>Isochromats (Verified)</th><th>Time [ms]</th><th>Throughput / FPS</th><th>Notes</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+<div id="glViewport"></div>
+
+<script>
+(function () {
+    const hwBanner = document.getElementById('hwBanner');
+    const statusEl = document.getElementById('status');
+    const tbody = document.querySelector('#resTable tbody');
+    const exportBtn = document.getElementById('exportBtn');
+    const runAll3Btn = document.getElementById('runAll3Btn');
+    const runGpuBtn = document.getElementById('runGpuBtn');
+    const runCpu1Btn = document.getElementById('runCpu1Btn');
+    const runCpuMaxBtn = document.getElementById('runCpuMaxBtn');
+    const run3DBtn = document.getElementById('run3DBtn');
+
+    const maxThreads = navigator.hardwareConcurrency || 4;
+    runCpuMaxBtn.textContent = `CPU Max Threads (${maxThreads}T)`;
+
+    const report = { hardware: {}, gpu: [], cpu1T: [], cpuMaxT: [], render3d: [] };
+
+    // Detect WebGL Hardware Acceleration
+    const glViewport = document.getElementById('glViewport');
+    let renderer = null, gl = null, glRenderer = 'Unavailable', glVendor = 'Unavailable', isSoftware = true;
+    try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(640, 360);
+        glViewport.appendChild(renderer.domElement);
+        gl = renderer.getContext();
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        glVendor = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+        glRenderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+        isSoftware = /swiftshader|llvmpipe|software|basic render/i.test(glRenderer);
+    } catch (e) {
+        glRenderer = 'WebGL Error: ' + e.message;
+    }
+
+    report.hardware = {
+        cores: maxThreads,
+        glVendor, glRenderer,
+        hardwareAcceleratedWebGL: !isSoftware
+    };
+
+    hwBanner.innerHTML =
+        `<span class="badge ${isSoftware ? 'sw' : 'gpu'}">${isSoftware ? 'WebGL: Software CPU' : 'WebGL: GPU HW Accel'}</span>` +
+        `<span id="webgpuBadge" class="badge sw">WebGPU: Checking...</span>` +
+        `<span><strong>Renderer:</strong> ${glRenderer}</span>` +
+        `<span><strong>CPU Max Threads:</strong> ${maxThreads}</span>`;
+
+    // Probe all available WebGPU adapter profiles and annotate the dropdown with detected GPUs
+    const gpuProfileSel = document.getElementById('gpuProfileSel');
+    BlochSimulatorGPU.probeAdapters().then(probe => {
+        const badge = document.getElementById('webgpuBadge');
+        report.hardware.webgpuAvailable = probe.supported && probe.adapters.length > 0;
+        report.hardware.webgpuAdapters = probe.adapters;
+        if (probe.supported && probe.adapters.length > 0) {
+            const hp = probe.adapters.find(a => a.key === 'high-performance') || probe.adapters[0];
+            badge.className = 'badge gpu';
+            badge.textContent = `WebGPU: ON (${hp.description || hp.vendor})`;
+
+            for (const opt of gpuProfileSel.options) {
+                const match = probe.adapters.find(a => a.key === opt.value);
+                if (match) {
+                    opt.textContent = `${match.label} — ${match.description || match.vendor}`;
+                } else {
+                    opt.textContent = `${opt.textContent} (unavailable)`;
+                }
+            }
+        } else {
+            badge.className = 'badge sw';
+            badge.textContent = 'WebGPU: OFF (CPU Fallback)';
+        }
+    });
+
+    gpuProfileSel.addEventListener('change', async () => {
+        const val = gpuProfileSel.value;
+        const badge = document.getElementById('webgpuBadge');
+        const info = await BlochSimulatorGPU.init(val === 'fallback' ? { forceFallbackAdapter: true } : { powerPreference: val });
+        if (info.available) {
+            badge.className = val === 'fallback' ? 'badge sw' : 'badge gpu';
+            badge.textContent = `WebGPU [${val}]: ${info.adapterInfo.description || info.adapterInfo.vendor}`;
+        } else {
+            badge.className = 'badge sw';
+            badge.textContent = `WebGPU [${val}]: Unavailable`;
+        }
+    });
+
+    function addRow(kind, N, ms, metric, note) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${kind}</td><td>${N.toLocaleString()} ✓</td><td>${ms.toFixed(2)}</td><td>${metric}</td><td>${note}</td>`;
+        tbody.appendChild(tr);
+    }
+
+    async function yieldUI() {
+        await new Promise(r => setTimeout(r, 25));
+    }
+
+    function setButtonsDisabled(disabled) {
+        runAll3Btn.disabled = disabled;
+        runGpuBtn.disabled = disabled;
+        runCpu1Btn.disabled = disabled;
+        runCpuMaxBtn.disabled = disabled;
+        run3DBtn.disabled = disabled;
+    }
+
+    function getConfig() {
+        const scenario = document.getElementById('scenarioSel').value;
+        const precision = document.getElementById('precSel').value;
+        const gpuProfile = document.getElementById('gpuProfileSel').value;
+        const maxN = parseInt(document.getElementById('maxNSel').value, 10);
+        const simTimeMs = parseFloat(document.getElementById('simTimeIn').value) || 200;
+        const dtMs = parseFloat(document.getElementById('dtIn').value) || 0.2;
+        const numSteps = Math.ceil(simTimeMs / dtMs);
+        const params = scenario === 'GRE' ? { flipAngle: 90, TE: 40, TR: 100 }
+            : scenario === 'SE' ? { TE: 60, TR: 150 } : { flipAngle: 90, TR: 200 };
+        const grid = [100, 1000, 10000, 100000, 500000, 1000000, 2000000, 4000000, 8000000].filter(n => n <= maxN);
+        return { scenario, precision, gpuProfile, maxN, simTimeMs, dtMs, numSteps, params, grid };
+    }
+
+    // Inline Web Worker pool that embeds BlochSimulator.toString() directly so it works
+    // identically over both file:/// (no server required) and http(s):// without importScripts CORS errors.
+    let workerBlobUrl = null;
+    function getWorkerUrl() {
+        if (workerBlobUrl) return workerBlobUrl;
+        const blochClassSrc = BlochSimulator.toString();
+        const code = `
+            const BlochSimulator = (${blochClassSrc});
+            self.onmessage = function (ev) {
+                const { totalCount, startIdx, endIdx, simTimeMs, dtMs, scenario, params, precision } = ev.data;
+                const chunkN = endIdx - startIdx;
+                const ArrayType = precision === 'f32' ? Float32Array : Float64Array;
+                const x = new ArrayType(chunkN);
+                const T1 = new ArrayType(chunkN);
+                const T2 = new ArrayType(chunkN);
+                const PD = new ArrayType(chunkN);
+                const w = new ArrayType(chunkN);
+                const invN = totalCount > 1 ? 2.0 / (totalCount - 1) : 0.0;
+                for (let i = 0; i < chunkN; i++) {
+                    const g = startIdx + i;
+                    const frac = totalCount > 1 ? g * invN - 1.0 : 0.0;
+                    x[i] = frac * 0.9;
+                    T1[i] = 800 + (g % 5) * 100;
+                    T2[i] = 60 + (g % 4) * 20;
+                    PD[i] = 1.0;
+                    w[i] = frac * 15.0 + 0.5;
+                }
+                const soa = { count: chunkN, x, T1, T2, PD, w, isSoA: true };
+                const t0 = performance.now();
+                const sim = new BlochSimulator(soa, simTimeMs, dtMs, 'rotating', scenario, {
+                    ...params, precision, recordHistory: false, returnRawSums: true
+                });
+                const out = sim.run();
+                const t1 = performance.now();
+                self.postMessage({
+                    simulatedSpins: chunkN,
+                    computeMs: t1 - t0,
+                    totalPD: out.totalPD,
+                    sumMx: out.rawSums.sumMx,
+                    sumMy: out.rawSums.sumMy,
+                    sumMz: out.rawSums.sumMz
+                });
+            };
+        `;
+        workerBlobUrl = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+        return workerBlobUrl;
+    }
+
+    function runCpuWorkers(N, numWorkers, cfg) {
+        return new Promise((resolve, reject) => {
+            const wCount = Math.min(numWorkers, N);
+            const chunkBase = Math.floor(N / wCount);
+            const remainder = N % wCount;
+            const numSamples = cfg.numSteps + 1;
+
+            const sumMx = new Float64Array(numSamples);
+            const sumMy = new Float64Array(numSamples);
+            const sumMz = new Float64Array(numSamples);
+            let totalPD = 0, simulatedSpins = 0, completed = 0, maxComputeMs = 0;
+
+            const url = getWorkerUrl();
+            const t0 = performance.now();
+            let offset = 0;
+
+            for (let i = 0; i < wCount; i++) {
+                const size = chunkBase + (i < remainder ? 1 : 0);
+                const startIdx = offset;
+                const endIdx = offset + size;
+                offset = endIdx;
+
+                const worker = new Worker(url);
+                worker.onmessage = (ev) => {
+                    const msg = ev.data;
+                    worker.terminate();
+                    totalPD += msg.totalPD;
+                    simulatedSpins += msg.simulatedSpins;
+                    if (msg.computeMs > maxComputeMs) maxComputeMs = msg.computeMs;
+                    for (let s = 0; s < numSamples; s++) {
+                        sumMx[s] += msg.sumMx[s];
+                        sumMy[s] += msg.sumMy[s];
+                        sumMz[s] += msg.sumMz[s];
+                    }
+                    completed++;
+                    if (completed === wCount) {
+                        const wallMs = performance.now() - t0;
+                        if (simulatedSpins !== N) {
+                            reject(new Error(`Isochromat mismatch: requested ${N}, simulated ${simulatedSpins}`));
+                            return;
+                        }
+                        let peakMxy = 0;
+                        for (let s = 0; s < numSamples; s++) {
+                            const mxy = totalPD > 0 ? Math.hypot(sumMx[s], sumMy[s]) / totalPD : 0;
+                            if (mxy > peakMxy) peakMxy = mxy;
+                        }
+                        resolve({ simulatedSpins, wallMs, computeMs: maxComputeMs, peakMxy, workersUsed: wCount });
+                    }
+                };
+                worker.onerror = (err) => { worker.terminate(); reject(err); };
+                worker.postMessage({
+                    totalCount: N, startIdx, endIdx,
+                    simTimeMs: cfg.simTimeMs, dtMs: cfg.dtMs,
+                    scenario: cfg.scenario, params: cfg.params, precision: cfg.precision
+                });
+            }
+        });
+    }
+
+    function renderCharts(cfg) {
+        const timeTraces = [];
+        const tputTraces = [];
+
+        if (report.gpu.length) {
+            timeTraces.push({
+                x: report.gpu.map(r => r.N), y: report.gpu.map(r => r.gpuMs),
+                type: 'scatter', mode: 'lines+markers',
+                name: 'GPU (WebGPU)', line: { color: '#10b981', width: 2.8 }
+            });
+            tputTraces.push({
+                x: report.gpu.map(r => r.N), y: report.gpu.map(r => r.mSteps),
+                type: 'scatter', mode: 'lines+markers',
+                name: 'GPU (WebGPU)', line: { color: '#10b981', width: 2.8 }
+            });
+        }
+        if (report.cpuMaxT.length) {
+            timeTraces.push({
+                x: report.cpuMaxT.map(r => r.N), y: report.cpuMaxT.map(r => r.computeMs),
+                type: 'scatter', mode: 'lines+markers',
+                name: `CPU Max Threads (${maxThreads}T)`, line: { color: '#f59e0b', width: 2.4, dash: 'dashdot' }
+            });
+            tputTraces.push({
+                x: report.cpuMaxT.map(r => r.N), y: report.cpuMaxT.map(r => r.mSteps),
+                type: 'scatter', mode: 'lines+markers',
+                name: `CPU Max Threads (${maxThreads}T)`, line: { color: '#f59e0b', width: 2.4, dash: 'dashdot' }
+            });
+        }
+        if (report.cpu1T.length) {
+            timeTraces.push({
+                x: report.cpu1T.map(r => r.N), y: report.cpu1T.map(r => r.computeMs),
+                type: 'scatter', mode: 'lines+markers',
+                name: 'CPU Single-Thread (1T)', line: { color: '#38bdf8', width: 2.4, dash: 'dash' }
+            });
+            tputTraces.push({
+                x: report.cpu1T.map(r => r.N), y: report.cpu1T.map(r => r.mSteps),
+                type: 'scatter', mode: 'lines+markers',
+                name: 'CPU Single-Thread (1T)', line: { color: '#38bdf8', width: 2.4, dash: 'dash' }
+            });
+        }
+
+        const baseLayout = (title, yTitle) => ({
+            title: { text: title, font: { color: '#e2e8f0', size: 13 } },
+            paper_bgcolor: '#131a2e', plot_bgcolor: '#0d1324',
+            font: { color: '#cbd5e1' },
+            legend: { orientation: 'h', y: -0.22 },
+            xaxis: { type: 'log', title: 'Isochromats (N)', gridcolor: '#253052' },
+            yaxis: { type: 'log', title: yTitle, gridcolor: '#253052' },
+            margin: { l: 58, r: 20, t: 38, b: 64 }
+        });
+
+        Plotly.react('blochPlot', timeTraces, baseLayout(`Runtime: GPU vs CPU 1T vs CPU ${maxThreads}T (${cfg.numSteps} steps)`, 'Compute Time [ms]'), { responsive: true });
+        Plotly.react('throughputPlot', tputTraces, baseLayout(`Throughput: GPU vs CPU 1T vs CPU ${maxThreads}T`, 'Throughput [M iso-steps / s]'), { responsive: true });
+    }
+
+    async function executeGpuSweep(cfg) {
+        report.gpu = [];
+        const gpuParams = Object.assign({}, cfg.params,
+            cfg.gpuProfile === 'fallback'
+                ? { forceFallbackAdapter: true }
+                : { powerPreference: cfg.gpuProfile }
+        );
+        await BlochSimulatorGPU.run(BlochSimulator.createSoAEnsemble(256, { precision: 'f32' }), cfg.simTimeMs, cfg.dtMs, 'rotating', cfg.scenario, gpuParams);
+        for (const N of cfg.grid) {
+            statusEl.textContent = `[GPU WebGPU: ${cfg.gpuProfile}] Running N = ${N.toLocaleString()} (${cfg.numSteps} steps)...`;
+            await yieldUI();
+            const soa = BlochSimulator.createSoAEnsemble(N, { precision: 'f32' });
+            const out = await BlochSimulatorGPU.run(soa, cfg.simTimeMs, cfg.dtMs, 'rotating', cfg.scenario, gpuParams);
+            if (out.simulatedSpins !== N) throw new Error(`GPU mismatch: ${N} vs ${out.simulatedSpins}`);
+            const gpuMs = out.timingMs.gpu || out.timingMs.total;
+            const totalMs = out.timingMs.total;
+            const totalIsoSteps = N * cfg.numSteps;
+            const mSteps = totalIsoSteps / (gpuMs / 1000) / 1e6;
+            const peak = Math.max(...out.signals.map(s => s.Mxy));
+            const devName = (out.adapterInfo && (out.adapterInfo.description || out.adapterInfo.vendor)) || out.backend;
+            report.gpu.push({ N, backend: out.backend, adapter: devName, profile: cfg.gpuProfile, gpuMs, totalMs, mSteps, peak, chunks: out.chunksExecuted || 1 });
+            addRow(`GPU (${devName})`, N, gpuMs, `${mSteps.toFixed(1)} M/s`, `Total=${totalMs.toFixed(1)}ms, Peak=${peak.toFixed(4)}`);
+            renderCharts(cfg);
+        }
+    }
+
+    async function executeCpuSweep(cfg, threads, bucket, label, maxNFor1T = Infinity) {
+        report[bucket] = [];
+        const sweep = cfg.grid.filter(n => n <= maxNFor1T);
+        for (const N of sweep) {
+            statusEl.textContent = `[${label}] Running N = ${N.toLocaleString()} (${cfg.numSteps} steps)...`;
+            await yieldUI();
+            const res = await runCpuWorkers(N, threads, cfg);
+            const totalIsoSteps = N * cfg.numSteps;
+            const mSteps = totalIsoSteps / (res.computeMs / 1000) / 1e6;
+            report[bucket].push({ N, computeMs: res.computeMs, wallMs: res.wallMs, mSteps, peak: res.peakMxy, workers: res.workersUsed });
+            addRow(label, N, res.computeMs, `${mSteps.toFixed(1)} M/s`, `Wall=${res.wallMs.toFixed(1)}ms, Peak=${res.peakMxy.toFixed(4)}`);
+            renderCharts(cfg);
+        }
+    }
+
+    runAll3Btn.addEventListener('click', async () => {
+        setButtonsDisabled(true);
+        tbody.innerHTML = '';
+        const cfg = getConfig();
+        try {
+            await executeGpuSweep(cfg);
+            await executeCpuSweep(cfg, maxThreads, 'cpuMaxT', `CPU Max (${maxThreads}T)`);
+            // Cap 1T at 1M during combined 3-way run to avoid multi-minute wait at 8M
+            await executeCpuSweep(cfg, 1, 'cpu1T', 'CPU 1-Thread (1T)', 1000000);
+            statusEl.textContent = 'All 3 scenarios complete (1T capped at 1M in combined mode; run CPU 1T standalone for up to 8M).';
+            exportBtn.disabled = false;
+        } catch (err) {
+            statusEl.textContent = 'Error: ' + err.message;
+        }
+        setButtonsDisabled(false);
+    });
+
+    runGpuBtn.addEventListener('click', async () => {
+        setButtonsDisabled(true);
+        const cfg = getConfig();
+        try { await executeGpuSweep(cfg); statusEl.textContent = 'GPU benchmark complete.'; exportBtn.disabled = false; }
+        catch (err) { statusEl.textContent = 'Error: ' + err.message; }
+        setButtonsDisabled(false);
+    });
+
+    runCpu1Btn.addEventListener('click', async () => {
+        setButtonsDisabled(true);
+        const cfg = getConfig();
+        try { await executeCpuSweep(cfg, 1, 'cpu1T', 'CPU 1-Thread (1T)'); statusEl.textContent = 'CPU 1T benchmark complete.'; exportBtn.disabled = false; }
+        catch (err) { statusEl.textContent = 'Error: ' + err.message; }
+        setButtonsDisabled(false);
+    });
+
+    runCpuMaxBtn.addEventListener('click', async () => {
+        setButtonsDisabled(true);
+        const cfg = getConfig();
+        try { await executeCpuSweep(cfg, maxThreads, 'cpuMaxT', `CPU Max (${maxThreads}T)`); statusEl.textContent = `CPU ${maxThreads}T benchmark complete.`; exportBtn.disabled = false; }
+        catch (err) { statusEl.textContent = 'Error: ' + err.message; }
+        setButtonsDisabled(false);
+    });
+
+    run3DBtn.addEventListener('click', async () => {
+        if (!renderer || !gl) { statusEl.textContent = 'WebGL unavailable.'; return; }
+        setButtonsDisabled(true);
+        document.getElementById('renderCard').style.display = 'block';
+        report.render3d = [];
+        const camera = new THREE.PerspectiveCamera(40, 640 / 360, 0.1, 100);
+        camera.position.set(0, -10, 6); camera.up.set(0, 0, 1); camera.lookAt(0, 0, 0);
+        const px = new Uint8Array(4);
+        const counts = [25, 100, 250, 500, 1000, 2000, 5000];
+
+        for (const N of counts) {
+            statusEl.textContent = `Benchmarking 3D WebGL InstancedMesh for N = ${N.toLocaleString()}...`;
+            await yieldUI();
+            const sceneI = new THREE.Scene();
+            sceneI.add(new THREE.AmbientLight(0xffffff, 0.7));
+            const sGeo = new THREE.SphereGeometry(0.1, 14, 12);
+            const mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8 });
+            const inst = new THREE.InstancedMesh(sGeo, mat, N);
+            const dummy = new THREE.Matrix4();
+            for (let i = 0; i < N; i++) {
+                dummy.makeTranslation(((i % 50) - 25) * 0.18, (Math.floor(i / 50) - 10) * 0.18, 0);
+                inst.setMatrixAt(i, dummy);
+            }
+            inst.instanceMatrix.needsUpdate = true;
+            sceneI.add(inst);
+            renderer.render(sceneI, camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+
+            const t0 = performance.now();
+            const frames = 10;
+            for (let f = 0; f < frames; f++) {
+                renderer.render(sceneI, camera);
+                gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+            }
+            const instMs = (performance.now() - t0) / frames;
+            const instFps = 1000 / instMs;
+            sGeo.dispose(); mat.dispose(); renderer.renderLists.dispose();
+
+            report.render3d.push({ N, instMs, instFps });
+            addRow(`3D InstancedMesh (${isSoftware ? 'CPU' : 'GPU'})`, N, instMs, `${instFps.toFixed(1)} FPS`, '1 draw call (spheres)');
+
+            Plotly.react('renderPlot', [{
+                x: report.render3d.map(r => r.N),
+                y: report.render3d.map(r => r.instMs),
+                type: 'scatter', mode: 'lines+markers',
+                name: isSoftware ? 'InstancedMesh (Software CPU)' : 'InstancedMesh (GPU WebGL)',
+                line: { color: isSoftware ? '#ef4444' : '#10b981', width: 2.5 }
+            }], {
+                title: { text: `3D InstancedMesh Frame Time (${isSoftware ? 'No HW Accel' : 'GPU HW Accel'})`, font: { color: '#e2e8f0', size: 13 } },
+                paper_bgcolor: '#131a2e', plot_bgcolor: '#0d1324',
+                font: { color: '#cbd5e1' },
+                xaxis: { type: 'log', title: 'Isochromats (N)', gridcolor: '#253052' },
+                yaxis: { type: 'log', title: 'Frame Time [ms]', gridcolor: '#253052' },
+                shapes: [{ type: 'line', xref: 'paper', x0: 0, x1: 1, y0: 16.67, y1: 16.67, line: { color: '#f59e0b', dash: 'dot' } }],
+                margin: { l: 55, r: 20, t: 38, b: 44 }
+            }, { responsive: true });
+        }
+
+        statusEl.textContent = '3D WebGL benchmark complete.';
+        exportBtn.disabled = false;
+        setButtonsDisabled(false);
+    });
+
+    exportBtn.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `mrijs-benchmark-${Date.now()}.json`;
+        a.click();
+    });
+})();
+</script>
+</body>
+</html>

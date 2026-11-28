@@ -586,3 +586,123 @@ dialog .actions {
     background: rgba(56, 189, 248, 0.15) !important;
     box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
 }
+
+/* Refactored UX: Sidebar Tabs, Fixed Transport Bar, Collapsible Spin Groups */
+.sidebar-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.3rem;
+    background: rgba(10, 13, 20, 0.65);
+    padding: 0.3rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+}
+
+.sidebar-tab {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    padding: 0.45rem 0.6rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    transition: all 0.15s;
+}
+
+.sidebar-tab.active {
+    background: rgba(59, 130, 246, 0.18);
+    border-color: rgba(59, 130, 246, 0.45);
+    color: #ffffff;
+}
+
+.sidebar-tab-pane {
+    display: none;
+    flex-direction: column;
+    gap: 1rem;
+    flex: 1;
+}
+
+.sidebar-tab-pane.active {
+    display: flex;
+}
+
+.transport-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.45rem 1.25rem;
+    background: rgba(14, 18, 28, 0.96);
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+}
+
+.time-scrubber {
+    flex: 1;
+    accent-color: #38bdf8;
+    cursor: pointer;
+}
+
+.plot-panel {
+    height: calc(48% - 22px);
+    padding: 0.4rem 1rem !important;
+}
+
+.visual-panel {
+    height: calc(52% - 22px);
+}
+
+.spin-groups-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.spin-group-card {
+    background: rgba(10, 13, 20, 0.55);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0.45rem 0.6rem;
+}
+
+.spin-group-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    list-style: none;
+}
+
+.spin-group-meta {
+    font-size: 0.68rem;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+}
+
+.spin-group-controls {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    margin: 0.45rem 0;
+    font-size: 0.7rem;
+}
+
+.spin-group-controls input {
+    width: 58px;
+    padding: 0.15rem 0.3rem;
+    font-size: 0.72rem;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    color: var(--text-primary);
+}

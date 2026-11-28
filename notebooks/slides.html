@@ -275,7 +275,7 @@
                     <h2 data-i18n="slide_m4_sim">Numerical Simulation: 1D Profile via 1D FFT</h2>
                     <div class="slide-card">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5em;">
-                            <span style="font-size:0.8em;font-family:var(--font-mono);color:#93c5fd;">1D Multi-Object Echo Reconstruction</span>
+                            <span data-i18n="slide_m4_recon_label" style="font-size:0.8em;font-family:var(--font-mono);color:#93c5fd;">1D Multi-Object Echo Reconstruction</span>
                             <button id="s_m4_runCodeBtn" class="nb-btn nb-btn-primary" style="padding:3px 8px;font-size:0.75em;"><i data-lucide="play" style="width:12px;height:12px;"></i> <span data-i18n="btn_run_sim">Run with MRIjs</span></button>
                         </div>
                         <div id="s_m4_codeOutput" style="height:200px;position:relative;">
@@ -303,32 +303,5 @@
     <!-- Scripts -->
     <script src="../bloch.js"></script>
     <script src="notebooks.js"></script>
-    <script>
-        // Standalone initialization for slides.html
-        document.addEventListener('DOMContentLoaded', () => {
-            if (window.Reveal) {
-                const deck = new Reveal({
-                    hash: true,
-                    controls: true,
-                    progress: true,
-                    center: true,
-                    slideNumber: 'c/t',
-                    transition: 'slide',
-                    overview: true,
-                    keyboard: true,
-                    touch: true
-                });
-                deck.initialize().then(() => {
-                    initKaTeX();
-                    updateAllVisuals('slide');
-                    if (window.lucide) lucide.createIcons();
-                });
-                deck.on('slidechanged', () => {
-                    updateAllVisuals('slide');
-                    if (window.lucide) lucide.createIcons();
-                });
-            }
-        });
-    </script>
 </body>
 </html>

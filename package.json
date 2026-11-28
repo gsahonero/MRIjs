@@ -1,0 +1,22 @@
+{
+  "name": "mrijs",
+  "version": "1.0.0",
+  "description": "Client-side JavaScript Bloch equation simulator, 2D MRI imaging pipeline, Pulseq parser, and interactive MRI learning suite.",
+  "license": "GPL-3.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gsahonero/MRIjs.git"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:coverage": "node scripts/run_coverage.js",
+    "test:legacy": "node test.js && node test_imaging_pipeline.js && node test_workshop.js && node test_notebooks.js && node test_translations.js",
+    "test:all": "npm run test:coverage && npm run test:legacy",
+    "benchmark": "node scripts/benchmark_bloch.js",
+    "benchmark:interactive": "node scripts/benchmark_bloch.js --interactive",
+    "vendor:download": "node scripts/download_vendor.js"
+  }
+}
