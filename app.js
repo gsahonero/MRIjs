@@ -132,7 +132,7 @@ const spinPalette = [
 ];
 
 // Document Ready
-document.addEventListener('DOMContentLoaded', () => {
+function startMRIjsApp() {
     initThree();
     initChart();
     initDefaultSpins();
@@ -143,10 +143,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (scenarioSelect) scenarioSelect.dispatchEvent(new Event('change'));
     
     // Trigger Lucide icons
-    lucide.createIcons();
+    if (typeof lucide !== 'undefined') lucide.createIcons();
     
     // Start animation render loop
     requestAnimationFrame(animateLoop);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (window.__mrijsVendorReady) {
+        window.__mrijsVendorReady.then(startMRIjsApp);
+    } else {
+        startMRIjsApp();
+    }
 });
 
 // Initialize Three.js 3D View

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MRIjs Interactive Performance Benchmark Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='22 12 18 12 15 21 9 3 6 12 2 12'/></svg>">
 <style>
   :root {
     --bg: #0b1020; --card: #131a2e; --border: #253052;
@@ -58,8 +59,25 @@
   th:first-child, td:first-child { text-align: left; }
   #glViewport { width: 640px; height: 360px; position: fixed; left: -9999px; top: -9999px; }
 </style>
-<script src="vendor/three.min.js"></script>
-<script src="vendor/plotly.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+(function () {
+    function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+            var s = document.createElement('script');
+            s.src = src;
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+        });
+    }
+    window.__mrijsVendorReady = (async function () {
+        if (!window.THREE) await loadScript('vendor/three.min.js');
+        if (!window.Plotly) await loadScript('vendor/plotly.min.js');
+    })();
+})();
+</script>
 <script src="bloch.js"></script>
 <script src="bloch-gpu.js"></script>
 </head>
