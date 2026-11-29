@@ -174,16 +174,23 @@
                 <!-- Global parameters -->
                 <div class="form-row" style="margin-bottom: 0.75rem;">
                     <div class="form-group">
-                        <label for="simTimeInput">Sim Time (ms)</label>
-                        <input type="number" id="simTimeInput" value="500" min="10" max="2000" step="10">
-                    </div>
-                    <div class="form-group">
-                        <label for="frameSelect">Frame</label>
-                        <select id="frameSelect">
-                            <option value="rotating">Rotating Frame</option>
-                            <option value="lab">Lab Frame</option>
+                        <label for="simTimeModeSelect">Sim Time Mode</label>
+                        <select id="simTimeModeSelect">
+                            <option value="partial" selected>Partial / Custom (ms)</option>
+                            <option value="all">All TRs (Full Sequence)</option>
                         </select>
                     </div>
+                    <div class="form-group">
+                        <label for="simTimeInput">Sim Time (ms)</label>
+                        <input type="number" id="simTimeInput" value="500" min="10" step="10">
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label for="frameSelect">Frame</label>
+                    <select id="frameSelect">
+                        <option value="rotating">Rotating Frame</option>
+                        <option value="lab">Lab Frame</option>
+                    </select>
                 </div>
 
                 <!-- Scenario dependent parameters -->
@@ -319,10 +326,19 @@
                         </button>
                     </div>
                     <div id="reconMetaText" style="font-size:0.7rem;color:var(--text-secondary);font-family:var(--font-mono);"></div>
+                    <div id="imagingSeqWarning" style="display:none;flex-direction:column;gap:0.45rem;margin-top:0.55rem;padding:0.55rem 0.65rem;border-radius:6px;background:rgba(245, 158, 11, 0.1);border:1px solid rgba(245, 158, 11, 0.35);font-size:0.73rem;color:#fbbf24;line-height:1.4;">
+                        <div style="display:flex;align-items:flex-start;gap:0.4rem;">
+                            <i data-lucide="alert-triangle" style="width:14px;height:14px;flex-shrink:0;margin-top:1px;"></i>
+                            <span id="imagingSeqWarningText"></span>
+                        </div>
+                        <button id="enableAllTrsBtn" type="button" class="btn btn-primary" style="padding:0.28rem 0.6rem;font-size:0.72rem;align-self:flex-start;">
+                            Simulate All TRs (Full Sequence)
+                        </button>
+                    </div>
                 </div>
-                <div class="control-card" style="flex:1;display:flex;flex-direction:column;gap:0.5rem;min-height:320px;">
-                    <div id="reconKspacePlot" style="flex:1;min-height:150px;width:100%;"></div>
-                    <div id="reconImagePlot" style="flex:1;min-height:150px;width:100%;border-top:1px solid var(--border-color);padding-top:0.35rem;"></div>
+                <div class="control-card" style="display:flex;flex-direction:column;gap:0.75rem;">
+                    <div id="reconKspacePlot" style="width:100%;aspect-ratio:1/1;min-height:280px;"></div>
+                    <div id="reconImagePlot" style="width:100%;aspect-ratio:1/1;min-height:280px;border-top:1px solid var(--border-color);padding-top:0.5rem;"></div>
                 </div>
             </div> <!-- /#tabImaging -->
 
@@ -356,8 +372,8 @@
             <!-- Top Panel: MRIPlots (Plotly.js) Signal & Sequence -->
             <section class="plot-panel">
                 <div class="chart-container-wrapper" style="display: flex; flex-direction: column; gap: 0.35rem; height: 100%;">
-                    <div id="signalPlot" style="flex: 0.85; min-height: 0; width: 100%;"></div>
-                    <div id="sequencePlot" style="flex: 1.25; min-height: 0; width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.06);"></div>
+                    <div id="signalPlot" style="flex: 1.05; min-height: 0; width: 100%;"></div>
+                    <div id="sequencePlot" style="flex: 0.95; min-height: 0; width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.06);"></div>
                 </div>
             </section>
 
@@ -452,13 +468,13 @@
                 <input type="range" id="arrowScaleSlider" min="0.40" max="2.00" step="0.05" value="1.00" aria-label="Magnetization vector arrow length scale" style="width: 100%; margin-top: 0.25rem; accent-color: #38bdf8;">
             </div>
             <div class="form-group" style="margin-bottom: 0.75rem;">
-                <label for="max3dSpinsSelect">Max 3D Displayed Isochromats</label>
+                <label for="max3dSpinsSelect">Max 3D Displayed Isochromats (≤ 20,000)</label>
                 <select id="max3dSpinsSelect">
                     <option value="1024">1,024 (Fastest)</option>
                     <option value="2500">2,500</option>
                     <option value="5000" selected>5,000 (Balanced)</option>
                     <option value="10000">10,000</option>
-                    <option value="25000">25,000 (High Detail)</option>
+                    <option value="20000">20,000 (Max)</option>
                 </select>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-bottom: 0.9rem; font-size: 0.78rem;">

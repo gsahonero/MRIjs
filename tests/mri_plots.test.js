@@ -62,6 +62,7 @@ describe('AbstractPlotBackend & MRIPlots', () => {
 
         assert.equal(calls.length, 1);
         assert.equal(calls[0].traces.length, 5); // RF, Gx, Gy, Gz, ADC legend
+        assert.equal(calls[0].layout.yaxis2, undefined); // merged single-axis plot
         assert.equal(calls[0].layout.shapes.length, 2);
         assert.equal(calls[0].layout.paper_bgcolor, '#111');
 

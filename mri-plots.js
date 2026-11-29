@@ -120,7 +120,7 @@
 
         /**
          * KomaMRIPlots-style Sequence Diagram:
-         * Stacked synchronized subplots for RF |B1|, Gx, Gy, Gz, and ADC readout windows.
+         * Merged single-axis plot for RF |B1|, Gradients (Gx, Gy, Gz), and ADC readout windows.
          */
         plot_seq(container, seqData, opts = {}) {
             const { tMs = [], rf = [], gx = [], gy = null, gz = null, adcWindows = [] } = seqData;
@@ -133,23 +133,19 @@
                 {
                     x: tMs, y: rf, name: '|B₁| (μT)', type: 'scatter', mode: 'lines',
                     line: { color: this.theme.rfColor, width: 2 },
-                    fill: 'tozeroy', fillcolor: 'rgba(56, 189, 248, 0.18)',
-                    xaxis: 'x', yaxis: 'y'
+                    fill: 'tozeroy', fillcolor: 'rgba(56, 189, 248, 0.16)'
                 },
                 {
                     x: tMs, y: gx, name: 'Gx (mT/m)', type: 'scatter', mode: 'lines',
-                    line: { color: this.theme.gxColor, width: 2 },
-                    xaxis: 'x', yaxis: 'y2'
+                    line: { color: this.theme.gxColor, width: 2 }
                 },
                 {
                     x: tMs, y: gyVals, name: 'Gy (mT/m)', type: 'scatter', mode: 'lines',
-                    line: { color: this.theme.gyColor, width: 1.8 },
-                    xaxis: 'x', yaxis: 'y3'
+                    line: { color: this.theme.gyColor, width: 1.8 }
                 },
                 {
                     x: tMs, y: gzVals, name: 'Gz (mT/m)', type: 'scatter', mode: 'lines',
-                    line: { color: this.theme.gzColor, width: 1.8 },
-                    xaxis: 'x', yaxis: 'y4'
+                    line: { color: this.theme.gzColor, width: 1.8 }
                 }
             ];
 
@@ -159,7 +155,6 @@
                     x: [null], y: [null], name: 'ADC', type: 'scatter', mode: 'lines',
                     fill: 'tozeroy', fillcolor: this.theme.adcColor,
                     line: { color: 'rgba(244, 63, 94, 0.75)', width: 1.5 },
-                    xaxis: 'x', yaxis: 'y',
                     showlegend: true,
                     hoverinfo: 'skip'
                 });
@@ -189,25 +184,20 @@
                 ? { range: opts.xRange, autorange: false, minallowed: opts.xRange[0], maxallowed: opts.xRange[1] }
                 : {};
             const xLabel = opts.xLabel || 'Tiempo (ms)';
-            const isAllZero = (arr) => !arr || arr.length === 0 || arr.every(v => Math.abs(v) < 1e-6);
-            const gradExtra = (arr, domain) => Object.assign(
-                { domain, title: { font: { size: 10 }, standoff: 4 }, zeroline: true },
-                isAllZero(arr) ? { range: [-1.05, 1.05], nticks: 3 } : { nticks: 3 }
-            );
+            const yLabel = opts.yLabel || 'Amplitude (norm.)';
             const gridOpt = opts.showGrid === false ? { showgrid: false } : {};
 
             const layout = Object.assign(this._baseLayout(opts), {
                 uirevision: opts.uirevision,
-                grid: { rows: 4, columns: 1, pattern: 'coupled', roworder: 'top to bottom' },
                 xaxis: this._axisStyle(xLabel, Object.assign(
-                    { anchor: 'y4', title: { text: xLabel, font: { size: 10 }, standoff: 6 } },
+                    { title: { text: xLabel, font: { size: 10 }, standoff: 6 } },
                     gridOpt,
                     xExtra
                 )),
-                yaxis: this._axisStyle('RF', Object.assign({ domain: [0.78, 1.0], title: { text: 'RF', font: { size: 10 }, standoff: 4 }, nticks: 3 }, gridOpt)),
-                yaxis2: this._axisStyle('Gx', Object.assign(gradExtra(gx, [0.52, 0.74]), gridOpt)),
-                yaxis3: this._axisStyle('Gy', Object.assign(gradExtra(gyVals, [0.26, 0.48]), gridOpt)),
-                yaxis4: this._axisStyle('Gz', Object.assign(gradExtra(gzVals, [0.0, 0.22]), gridOpt)),
+                yaxis: this._axisStyle(yLabel, Object.assign(
+                    { title: { text: yLabel, font: { size: 10 }, standoff: 4 }, zeroline: true },
+                    gridOpt
+                )),
                 shapes
             });
 

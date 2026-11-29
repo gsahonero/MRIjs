@@ -30,6 +30,7 @@ try {
     const savedCfg = localStorage.getItem('mrijs_interface_cfg');
     if (savedCfg) interfaceConfig = { ...DEFAULT_INTERFACE_CONFIG, ...JSON.parse(savedCfg) };
 } catch (_) {}
+interfaceConfig.max3dSpins = Math.max(100, Math.min(20000, Number(interfaceConfig.max3dSpins || 5000)));
 currentSphereRadius = interfaceConfig.sphereRadius;
 
 function saveInterfaceConfig() {
@@ -50,6 +51,12 @@ let gridHelperRef = null;
 let axesGroupRef = null;
 let spinVisuals = {}; // Maps spinId -> { index, color, visible }
 let displayedSpinIndices = []; // Subsampled spin indices rendered in 3D when count > max3dSpins
+let visPosX = new Float32Array(0);
+let visPosY = new Float32Array(0);
+let visPosZ = new Float32Array(0);
+let visPD = new Float32Array(0);
+let visVisible = new Uint8Array(0);
+let _lastRenderedStepKey = '';
 
 // Shared THREE.InstancedMesh resources (3 draw calls total regardless of isochromat count)
 let instancedSpheres = null;
@@ -121,9 +128,26 @@ function ensureInstancedSpinMeshes(requiredCount) {
     instancedCones.count = requiredCount;
 }
 
+function syncSphereMatrices() {
+    const visCount = displayedSpinIndices.length;
+    if (!instancedSpheres || visCount === 0) return;
+    _instQuat.identity();
+    _instScale.set(currentSphereRadius, currentSphereRadius, currentSphereRadius);
+    for (let vIdx = 0; vIdx < visCount; vIdx++) {
+        if (!visVisible[vIdx]) {
+            instancedSpheres.setMatrixAt(vIdx, _zeroMat);
+        } else {
+            _instPos.set(visPosX[vIdx], visPosY[vIdx], visPosZ[vIdx]);
+            _instMat.compose(_instPos, _instQuat, _instScale);
+            instancedSpheres.setMatrixAt(vIdx, _instMat);
+        }
+    }
+    instancedSpheres.instanceMatrix.needsUpdate = true;
+}
+
 function syncInstancedColorsAndLayout() {
     const count = getSpinCount(isochromats);
-    const max3d = Math.max(256, Number(interfaceConfig.max3dSpins || 5000));
+    const max3d = Math.max(100, Math.min(20000, Number(interfaceConfig.max3dSpins || 5000)));
     const stride = count > max3d ? Math.ceil(count / max3d) : 1;
 
     displayedSpinIndices = [];
@@ -134,22 +158,44 @@ function syncInstancedColorsAndLayout() {
     ensureInstancedSpinMeshes(visCount);
     if (!instancedSpheres) return;
 
+    visPosX = new Float32Array(visCount);
+    visPosY = new Float32Array(visCount);
+    visPosZ = new Float32Array(visCount);
+    visPD = new Float32Array(visCount);
+    visVisible = new Uint8Array(visCount);
+    _lastRenderedStepKey = '';
+
     spinVisuals = {};
     const soa = isSoASpins(isochromats);
     for (let vIdx = 0; vIdx < visCount; vIdx++) {
         const i = displayedSpinIndices[vIdx];
-        let colorStr;
+        let colorStr, visible, sx, sy, sz, pd;
         if (soa) {
             const gId = isochromats.groupIdx ? isochromats.groupIdx[i] : 0;
             const gMeta = isochromats.groupMeta && isochromats.groupMeta[gId];
             colorStr = (gMeta && gMeta.color) || spinPalette[gId % spinPalette.length];
+            visible = !gMeta || gMeta.visible !== false;
+            sx = isochromats.x[i];
+            sy = isochromats.y ? isochromats.y[i] : 0;
+            sz = isochromats.z ? isochromats.z[i] : 0;
+            pd = isochromats.PD[i];
         } else {
             const spin = isochromats[i];
             colorStr = spin.color || spinPalette[i % spinPalette.length];
             spin.color = colorStr;
-            const visible = spin.visible !== false;
+            visible = spin.visible !== false;
             spinVisuals[spin.id] = { index: vIdx, color: colorStr, visible };
+            sx = spin.x;
+            sy = spin.y || 0;
+            sz = spin.z || 0;
+            pd = spin.PD || 1.0;
         }
+
+        visPosX[vIdx] = sx * 4.5;
+        visPosY[vIdx] = sy * 4.5;
+        visPosZ[vIdx] = sz * 2.5;
+        visPD[vIdx] = pd;
+        visVisible[vIdx] = visible ? 1 : 0;
 
         _instColor.set(colorStr);
         instancedSpheres.setColorAt(vIdx, _instColor);
@@ -161,6 +207,7 @@ function syncInstancedColorsAndLayout() {
         if (instancedSpheres.instanceColor) instancedSpheres.instanceColor.needsUpdate = true;
         if (instancedShafts.instanceColor) instancedShafts.instanceColor.needsUpdate = true;
         if (instancedCones.instanceColor) instancedCones.instanceColor.needsUpdate = true;
+        syncSphereMatrices();
     }
 }
 let baseArrowLength = 1.3;
@@ -380,6 +427,37 @@ function initChart() {
     });
 }
 
+// Full sequence duration (ms) required to simulate all TRs / phase-encoding lines
+function getFullSequenceDurationMs() {
+    const scenario = document.getElementById('scenarioSelect')?.value || 'FID';
+    const TR = Math.max(10, parseFloat(document.getElementById('trInput')?.value) || 200);
+    const matrixSize = parseInt(document.getElementById('acqMatrixSelect')?.value || '32', 10);
+    if (scenario === 'GRE' || scenario === 'SE') {
+        return matrixSize * TR;
+    }
+    if (scenario === 'PULSEQ') {
+        return activePulseqSequence && activePulseqSequence.totalDuration > 0
+            ? Math.ceil(activePulseqSequence.totalDuration * 1000)
+            : TR;
+    }
+    return TR; // FID: 1 TR
+}
+
+function syncSimTimeIfAllTrs() {
+    const modeEl = document.getElementById('simTimeModeSelect');
+    const simInput = document.getElementById('simTimeInput');
+    if (!modeEl || !simInput) return;
+    if (modeEl.value === 'all') {
+        const fullMs = getFullSequenceDurationMs();
+        simInput.value = String(fullMs);
+        simInput.readOnly = true;
+        simInput.style.opacity = '0.75';
+    } else {
+        simInput.readOnly = false;
+        simInput.style.opacity = '1';
+    }
+}
+
 // Check whether the currently selected sequence supports 2D spatial imaging
 function isImagingCapableSequence() {
     const scenario = document.getElementById('scenarioSelect')?.value || 'FID';
@@ -507,10 +585,32 @@ function removeSpinState(spinId) {
 
 // Set up UI listeners
 function setupEventListeners() {
+    // Realistic per-sequence default parameters applied when switching scenario
+    const SCENARIO_DEFAULTS = {
+        FID: { flipAngle: 90, tr: 500, simTime: 500 },
+        GRE: { flipAngle: 15, te: 15, tr: 50, simTime: 250 },
+        SE:  { te: 60, tr: 500, simTime: 500 }
+    };
+
     // Scenario Combobox
     const scenarioSelect = document.getElementById('scenarioSelect');
     scenarioSelect.addEventListener('change', () => {
         const scenario = scenarioSelect.value;
+        const defs = SCENARIO_DEFAULTS[scenario];
+        const flipEl = document.getElementById('flipAngleInput');
+        const teEl = document.getElementById('teInput');
+        const trEl = document.getElementById('trInput');
+        const simEl = document.getElementById('simTimeInput');
+        const modeEl = document.getElementById('simTimeModeSelect');
+
+        if (defs) {
+            if (defs.flipAngle !== undefined && flipEl) flipEl.value = String(defs.flipAngle);
+            if (defs.te !== undefined && teEl) teEl.value = String(defs.te);
+            if (defs.tr !== undefined && trEl) trEl.value = String(defs.tr);
+            if (defs.simTime !== undefined && simEl && (!modeEl || modeEl.value !== 'all')) {
+                simEl.value = String(defs.simTime);
+            }
+        }
         
         // Toggle input groups
         const teTrRow = document.getElementById('paramTeTrRow');
@@ -550,8 +650,27 @@ function setupEventListeners() {
         }
         
         updateImagingTabAvailability();
+        syncSimTimeIfAllTrs();
         runSimulation();
     });
+
+    // Sim Time Mode (All TRs vs Partial/Custom)
+    const simTimeModeSelect = document.getElementById('simTimeModeSelect');
+    const simTimeInput = document.getElementById('simTimeInput');
+    if (simTimeModeSelect) {
+        simTimeModeSelect.addEventListener('change', () => {
+            syncSimTimeIfAllTrs();
+            runSimulation();
+        });
+    }
+    if (simTimeInput && simTimeModeSelect) {
+        simTimeInput.addEventListener('input', () => {
+            if (simTimeModeSelect.value === 'all') {
+                simTimeModeSelect.value = 'partial';
+                syncSimTimeIfAllTrs();
+            }
+        });
+    }
 
     // Parameter changes (real-time recalculation on input and change events)
     ['simTimeInput', 'frameSelect', 'flipAngleInput', 'teInput', 'trInput'].forEach(id => {
@@ -559,6 +678,7 @@ function setupEventListeners() {
         if (element) {
             ['input', 'change'].forEach(evtType => {
                 element.addEventListener(evtType, () => {
+                    if (id === 'trInput') syncSimTimeIfAllTrs();
                     runSimulation();
                 });
             });
@@ -591,7 +711,24 @@ function setupEventListeners() {
     const reconApodizeCheck = document.getElementById('reconApodizeCheck');
     const runReconBtn = document.getElementById('runReconBtn');
 
-    if (acqMatrixSelect) acqMatrixSelect.addEventListener('change', runImagingPipeline);
+    const enableAllTrsBtn = document.getElementById('enableAllTrsBtn');
+    if (enableAllTrsBtn) {
+        enableAllTrsBtn.addEventListener('click', () => {
+            const modeEl = document.getElementById('simTimeModeSelect');
+            if (modeEl) modeEl.value = 'all';
+            syncSimTimeIfAllTrs();
+            runSimulation();
+        });
+    }
+
+    if (acqMatrixSelect) acqMatrixSelect.addEventListener('change', () => {
+        if (document.getElementById('simTimeModeSelect')?.value === 'all') {
+            syncSimTimeIfAllTrs();
+            runSimulation();
+        } else {
+            runImagingPipeline();
+        }
+    });
     if (reconApodizeCheck) reconApodizeCheck.addEventListener('change', runImagingPipeline);
     if (runReconBtn) runReconBtn.addEventListener('click', runImagingPipeline);
     if (acqNoiseSlider) {
@@ -828,7 +965,7 @@ function setupEventListeners() {
     const max3dSpinsSelect = document.getElementById('max3dSpinsSelect');
     if (max3dSpinsSelect) {
         max3dSpinsSelect.addEventListener('change', (e) => {
-            interfaceConfig.max3dSpins = parseInt(e.target.value, 10) || 5000;
+            interfaceConfig.max3dSpins = Math.max(100, Math.min(20000, parseInt(e.target.value, 10) || 5000));
             saveInterfaceConfig();
             syncInstancedColorsAndLayout();
             updateSpinVisualsAtTime(animationCurrentTimeMs);
@@ -1432,7 +1569,8 @@ function updateSpinListTable() {
             });
             visIn.addEventListener('change', () => {
                 gm.visible = visIn.checked;
-                updateSpinVisualsAtTime(animationCurrentTimeMs);
+                syncInstancedColorsAndLayout();
+                updateSpinVisualsAtTime(animationCurrentTimeMs, true);
             });
             details.appendChild(ctrlRow);
             container.appendChild(details);
@@ -1497,7 +1635,8 @@ function updateSpinListTable() {
                 s.visible = visIn.checked;
                 if (spinVisuals[s.id]) spinVisuals[s.id].visible = visIn.checked;
             });
-            updateSpinVisualsAtTime(animationCurrentTimeMs);
+            syncInstancedColorsAndLayout();
+            updateSpinVisualsAtTime(animationCurrentTimeMs, true);
         });
         details.appendChild(ctrlRow);
 
@@ -1553,7 +1692,8 @@ async function runSimulation() {
 
     // Run simulation with explicit timing validation (no silent TE clamping)
     const spinCount = getSpinCount(isochromats);
-    const dt = spinCount > 50000 ? 1.0 : (spinCount > 90 ? 0.5 : 0.2);
+    const baseDt = spinCount > 50000 ? 1.0 : (spinCount > 90 ? 0.5 : 0.2);
+    const dt = Math.max(baseDt, currentSimTime / 2500);
     const simParams = {
         flipAngle,
         TE,
@@ -1609,6 +1749,56 @@ async function runSimulation() {
         simResults = simulator.run();
     }
 
+    // Ensure 3D displayed isochromats always animate according to sequence dynamics,
+    // even when full-ensemble spinHistory is omitted (N > 5000 or WebGPU path).
+    if ((!simResults.spinHistory || simResults.spinHistory.length === 0) && displayedSpinIndices.length > 0) {
+        const visN = displayedSpinIndices.length;
+        const soa = isSoASpins(isochromats);
+        const subX = new Float32Array(visN);
+        const subY = new Float32Array(visN);
+        const subZ = new Float32Array(visN);
+        const subT1 = new Float32Array(visN);
+        const subT2 = new Float32Array(visN);
+        const subPD = new Float32Array(visN);
+        const subW = new Float32Array(visN);
+        for (let k = 0; k < visN; k++) {
+            const i = displayedSpinIndices[k];
+            if (soa) {
+                subX[k] = isochromats.x[i];
+                subY[k] = isochromats.y ? isochromats.y[i] : 0;
+                subZ[k] = isochromats.z ? isochromats.z[i] : 0;
+                subT1[k] = isochromats.T1[i];
+                subT2[k] = isochromats.T2[i];
+                subPD[k] = isochromats.PD[i];
+                subW[k] = isochromats.w[i];
+            } else {
+                const s = isochromats[i];
+                subX[k] = s.x;
+                subY[k] = s.y || 0;
+                subZ[k] = s.z || 0;
+                subT1[k] = s.T1;
+                subT2[k] = s.T2;
+                subPD[k] = s.PD;
+                subW[k] = s.w || 0;
+            }
+        }
+        const dispDt = Math.max(dt, currentSimTime / 240);
+        const dispSim = new BlochSimulator(
+            { count: visN, x: subX, y: subY, z: subZ, T1: subT1, T2: subT2, PD: subPD, w: subW, isSoA: true },
+            currentSimTime,
+            dispDt,
+            frame,
+            scenario,
+            { ...simParams, recordHistory: true, precision: 'f32' }
+        );
+        const dispRes = dispSim.run();
+        simResults.displayHistory = dispRes.spinHistory;
+        simResults.displayDt = (dispRes.timeSteps.length > 1)
+            ? (dispRes.timeSteps[1] - dispRes.timeSteps[0])
+            : dispDt;
+    }
+    _lastRenderedStepKey = '';
+
     // Update scrubber range
     const scrubber = document.getElementById('timeScrubber');
     if (scrubber) {
@@ -1644,6 +1834,28 @@ function runImagingPipeline() {
     const TR = parseFloat(document.getElementById('trInput')?.value || '200');
     const flipAngle = parseFloat(document.getElementById('flipAngleInput')?.value || '90');
 
+    const warnBox = document.getElementById('imagingSeqWarning');
+    const warnText = document.getElementById('imagingSeqWarningText');
+    const runBtn = document.getElementById('runReconBtn');
+    const metaEl = document.getElementById('reconMetaText');
+
+    const requiredFullSeqMs = getFullSequenceDurationMs();
+    if (!isImagingCapableSequence() || currentSimTime + 1e-6 < requiredFullSeqMs) {
+        const coveredTRs = TR > 0 ? Math.floor(currentSimTime / TR) : 0;
+        if (warnBox && warnText) {
+            warnText.textContent = `Full sequence simulation required for ${matrixSize}×${matrixSize} imaging: Sim Time (${currentSimTime.toFixed(0)} ms, ${coveredTRs}/${matrixSize} TRs) < ${requiredFullSeqMs.toFixed(0)} ms. Switch to "All TRs (Full Sequence)" to reconstruct a whole image.`;
+            warnBox.style.display = 'flex';
+        }
+        if (runBtn) runBtn.disabled = true;
+        if (metaEl) metaEl.textContent = `Incomplete sequence (${currentSimTime.toFixed(0)} / ${requiredFullSeqMs.toFixed(0)} ms) — image reconstruction disabled`;
+        mriPlotter.purge(kEl);
+        mriPlotter.purge(imgEl);
+        return;
+    }
+
+    if (warnBox) warnBox.style.display = 'none';
+    if (runBtn) runBtn.disabled = false;
+
     const noiseModel = typeof MRINoise !== 'undefined' ? new MRINoise(1337) : null;
     const acq = new MRIAcquisition(noiseModel);
     const recon = new MRIReconstruction();
@@ -1663,12 +1875,16 @@ function runImagingPipeline() {
 
     mriPlotter.plot_kspace(kEl, { z: acqRes.kspaceLogMag }, {
         title: `k-Space (${matrixSize}×${matrixSize}, log|K|)`,
-        margin: { l: 38, r: 10, t: 24, b: 28 }
+        margin: { l: 34, r: 8, t: 26, b: 28 }
     });
     mriPlotter.plot_image(imgEl, { z: recRes.imageMag }, {
         title: `Reconstructed Image (${scenario}, σ=${noisePct}%)`,
-        margin: { l: 38, r: 10, t: 24, b: 28 }
+        margin: { l: 34, r: 8, t: 26, b: 28 }
     });
+    if (typeof Plotly !== 'undefined' && Plotly.Plots && typeof Plotly.Plots.resize === 'function') {
+        Plotly.Plots.resize(kEl);
+        Plotly.Plots.resize(imgEl);
+    }
 
     const metaEl = document.getElementById('reconMetaText');
     if (metaEl) {
@@ -1817,73 +2033,63 @@ function updatePlotCursor(timeMs, force = false) {
     }
 }
 
-// Animates the 3D spheres/arrows based on current time step using THREE.InstancedMesh (3 draw calls total)
-function updateSpinVisualsAtTime(timeMs) {
-    const count = getSpinCount(isochromats);
+// Animates the 3D arrows based on current time step using THREE.InstancedMesh (spheres cached statically)
+function updateSpinVisualsAtTime(timeMs, force = false) {
     const visCount = displayedSpinIndices.length;
-    if (!instancedSpheres || count === 0 || visCount === 0) return;
+    if (!instancedShafts || visCount === 0) return;
 
-    const soa = isSoASpins(isochromats);
+    const hasDisplayHistory = Boolean(simResults && simResults.displayHistory && simResults.displayHistory.length > 0);
     const hasHistory = Boolean(simResults && simResults.spinHistory && simResults.spinHistory.length > 0);
     let stepStates = null;
-    if (hasHistory) {
+    let useDisplayIdx = false;
+    let stepIdx = -1;
+
+    if (hasDisplayHistory) {
+        const dtStep = simResults.displayDt || 1.0;
+        stepIdx = Math.min(
+            simResults.displayHistory.length - 1,
+            Math.max(0, Math.floor(timeMs / dtStep))
+        );
+        stepStates = simResults.displayHistory[stepIdx];
+        useDisplayIdx = true;
+    } else if (hasHistory) {
         const dtStep = (simResults.timeSteps.length > 1)
             ? (simResults.timeSteps[1] - simResults.timeSteps[0])
             : 0.2;
-        const stepIdx = Math.min(
+        stepIdx = Math.min(
             simResults.spinHistory.length - 1,
             Math.max(0, Math.floor(timeMs / dtStep))
         );
         stepStates = simResults.spinHistory[stepIdx];
     }
 
-    const headLen = 0.25;
     const arrowScaleMult = Number(interfaceConfig.arrowScale || 1.0);
-    for (let vIdx = 0; vIdx < visCount; vIdx++) {
-        const idx = displayedSpinIndices[vIdx];
-        let visible, sx, sy, sz, pd;
-        if (soa) {
-            const gId = isochromats.groupIdx ? isochromats.groupIdx[idx] : 0;
-            const gm = isochromats.groupMeta && isochromats.groupMeta[gId];
-            visible = !gm || gm.visible !== false;
-            sx = isochromats.x[idx];
-            sy = isochromats.y ? isochromats.y[idx] : 0;
-            sz = isochromats.z ? isochromats.z[idx] : 0;
-            pd = isochromats.PD[idx];
-        } else {
-            const spin = isochromats[idx];
-            visible = spin && spin.visible !== false;
-            sx = spin ? spin.x : 0;
-            sy = spin ? (spin.y || 0) : 0;
-            sz = spin ? (spin.z || 0) : 0;
-            pd = spin ? (spin.PD || 1.0) : 1.0;
-        }
+    const stepKey = `${useDisplayIdx ? 'D' : 'H'}_${stepIdx}_${arrowScaleMult}_${baseArrowLength}`;
+    if (!force && stepKey === _lastRenderedStepKey) return;
+    _lastRenderedStepKey = stepKey;
 
-        if (!visible) {
-            instancedSpheres.setMatrixAt(vIdx, _zeroMat);
+    const headLen = 0.25;
+    for (let vIdx = 0; vIdx < visCount; vIdx++) {
+        if (!visVisible[vIdx]) {
             instancedShafts.setMatrixAt(vIdx, _zeroMat);
             instancedCones.setMatrixAt(vIdx, _zeroMat);
             continue;
         }
 
-        const px = sx * 4.5;
-        const py = sy * 4.5;
-        const pz = sz * 2.5;
+        const px = visPosX[vIdx];
+        const py = visPosY[vIdx];
+        const pz = visPosZ[vIdx];
 
-        // 1. Sphere transform
-        _instPos.set(px, py, pz);
-        _instQuat.identity();
-        _instScale.set(currentSphereRadius, currentSphereRadius, currentSphereRadius);
-        _instMat.compose(_instPos, _instQuat, _instScale);
-        instancedSpheres.setMatrixAt(vIdx, _instMat);
-
-        // 2. Magnetization vector arrow transform
-        const M = (stepStates && stepStates[idx]) ? stepStates[idx] : [0, 0, pd];
-        const totalMag = Math.hypot(M[0], M[1], M[2]);
+        const stateKey = useDisplayIdx ? vIdx : displayedSpinIndices[vIdx];
+        const M = (stepStates && stepStates[stateKey]) ? stepStates[stateKey] : null;
+        const mx = M ? M[0] : 0;
+        const my = M ? M[1] : 0;
+        const mz = M ? M[2] : visPD[vIdx];
+        const totalMag = Math.hypot(mx, my, mz);
 
         if (totalMag > 1e-6) {
             const invMag = 1.0 / totalMag;
-            _instDir.set(M[0] * invMag, M[1] * invMag, M[2] * invMag);
+            _instDir.set(mx * invMag, my * invMag, mz * invMag);
             _instQuat.setFromUnitVectors(_instUp, _instDir);
 
             const arrowLen = totalMag * baseArrowLength * arrowScaleMult;
@@ -1910,7 +2116,6 @@ function updateSpinVisualsAtTime(timeMs) {
         }
     }
 
-    instancedSpheres.instanceMatrix.needsUpdate = true;
     instancedShafts.instanceMatrix.needsUpdate = true;
     instancedCones.instanceMatrix.needsUpdate = true;
 }
@@ -2301,7 +2506,7 @@ function clearAllSpins() {
 // Update the 3D sphere radius in real-time
 function updateSphereRadius(radius) {
     currentSphereRadius = radius;
-    updateSpinVisualsAtTime(animationCurrentTimeMs);
+    syncSphereMatrices();
 }
 
 // Programmatic spherical rotation of camera relative to controls.target
