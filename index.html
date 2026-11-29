@@ -316,14 +316,11 @@
                             <input type="range" id="acqNoiseSlider" min="0" max="30" step="1" value="0" style="width:100%;accent-color:#38bdf8;">
                         </div>
                     </div>
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.6rem;font-size:0.76rem;">
+                    <div style="display:flex;align-items:center;justify-content:flex-start;gap:0.5rem;margin-bottom:0.6rem;font-size:0.76rem;">
                         <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;color:var(--text-secondary);">
                             <input type="checkbox" id="reconApodizeCheck" style="accent-color:#10b981;">
                             Hamming Apodization
                         </label>
-                        <button id="runReconBtn" type="button" class="btn btn-primary" style="padding:0.3rem 0.7rem;font-size:0.75rem;">
-                            <i data-lucide="cpu" style="width:13px;height:13px;"></i> Reconstruct
-                        </button>
                     </div>
                     <div id="reconMetaText" style="font-size:0.7rem;color:var(--text-secondary);font-family:var(--font-mono);"></div>
                     <div id="imagingSeqWarning" style="display:none;flex-direction:column;gap:0.45rem;margin-top:0.55rem;padding:0.55rem 0.65rem;border-radius:6px;background:rgba(245, 158, 11, 0.1);border:1px solid rgba(245, 158, 11, 0.35);font-size:0.73rem;color:#fbbf24;line-height:1.4;">

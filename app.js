@@ -709,7 +709,6 @@ function setupEventListeners() {
     const acqNoiseSlider = document.getElementById('acqNoiseSlider');
     const acqNoiseVal = document.getElementById('acqNoiseVal');
     const reconApodizeCheck = document.getElementById('reconApodizeCheck');
-    const runReconBtn = document.getElementById('runReconBtn');
 
     const enableAllTrsBtn = document.getElementById('enableAllTrsBtn');
     if (enableAllTrsBtn) {
@@ -730,7 +729,6 @@ function setupEventListeners() {
         }
     });
     if (reconApodizeCheck) reconApodizeCheck.addEventListener('change', runImagingPipeline);
-    if (runReconBtn) runReconBtn.addEventListener('click', runImagingPipeline);
     if (acqNoiseSlider) {
         acqNoiseSlider.addEventListener('input', () => {
             if (acqNoiseVal) acqNoiseVal.textContent = `${acqNoiseSlider.value}%`;
@@ -1836,7 +1834,6 @@ function runImagingPipeline() {
 
     const warnBox = document.getElementById('imagingSeqWarning');
     const warnText = document.getElementById('imagingSeqWarningText');
-    const runBtn = document.getElementById('runReconBtn');
     const metaEl = document.getElementById('reconMetaText');
 
     const requiredFullSeqMs = getFullSequenceDurationMs();
@@ -1846,7 +1843,6 @@ function runImagingPipeline() {
             warnText.textContent = `Full sequence simulation required for ${matrixSize}×${matrixSize} imaging: Sim Time (${currentSimTime.toFixed(0)} ms, ${coveredTRs}/${matrixSize} TRs) < ${requiredFullSeqMs.toFixed(0)} ms. Switch to "All TRs (Full Sequence)" to reconstruct a whole image.`;
             warnBox.style.display = 'flex';
         }
-        if (runBtn) runBtn.disabled = true;
         if (metaEl) metaEl.textContent = `Incomplete sequence (${currentSimTime.toFixed(0)} / ${requiredFullSeqMs.toFixed(0)} ms) — image reconstruction disabled`;
         mriPlotter.purge(kEl);
         mriPlotter.purge(imgEl);
@@ -1854,7 +1850,6 @@ function runImagingPipeline() {
     }
 
     if (warnBox) warnBox.style.display = 'none';
-    if (runBtn) runBtn.disabled = false;
 
     const noiseModel = typeof MRINoise !== 'undefined' ? new MRINoise(1337) : null;
     const acq = new MRIAcquisition(noiseModel);
@@ -1886,7 +1881,6 @@ function runImagingPipeline() {
         Plotly.Plots.resize(imgEl);
     }
 
-    const metaEl = document.getElementById('reconMetaText');
     if (metaEl) {
         const engLabel = acqMode === 'bloch-2d' ? 'Bloch 2D' : 'Analytical';
         metaEl.textContent = `${getSpinCount(isochromats).toLocaleString()} spins → ${matrixSize}×${matrixSize} k-space | ${engLabel} | σ=${noisePct}% | ${apodize ? 'Hamming IFFT' : 'IFFT'}`;
