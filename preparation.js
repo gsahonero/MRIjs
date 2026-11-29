@@ -103,6 +103,61 @@
         return maxDiff;
     }
 
+    /**
+     * Extracts a compact waveform + signal timeline from a BlochSimulator run
+     * (zeroing ADC flags since preparation is non-acquired).
+     */
+    function extractTimeline(simRes, offsetMs = 0) {
+        const len = simRes.timeSteps.length;
+        const timeSteps = new Array(len);
+        const signals = new Array(len);
+        const sequenceRF = new Array(len);
+        const sequenceGradX = new Array(len);
+        const sequenceGradY = new Array(len);
+        const sequenceGradZ = new Array(len);
+        const sequenceADC = new Array(len).fill(0);
+
+        for (let i = 0; i < len; i++) {
+            const t = simRes.timeSteps[i] + offsetMs;
+            const s = simRes.signals[i];
+            timeSteps[i] = t;
+            signals[i] = { ...s, t };
+            sequenceRF[i] = simRes.sequenceRF[i];
+            sequenceGradX[i] = simRes.sequenceGradX[i];
+            sequenceGradY[i] = simRes.sequenceGradY[i];
+            sequenceGradZ[i] = simRes.sequenceGradZ[i];
+        }
+        return { timeSteps, signals, sequenceRF, sequenceGradX, sequenceGradY, sequenceGradZ, sequenceADC };
+    }
+
+    function appendTimeline(acc, part, offsetMs) {
+        const len = part.timeSteps.length;
+        // Skip duplicate boundary sample at offsetMs if acc already has samples
+        const startIdx = (acc.timeSteps.length > 0 && len > 0) ? 1 : 0;
+        for (let i = startIdx; i < len; i++) {
+            const t = part.timeSteps[i] + offsetMs;
+            acc.timeSteps.push(t);
+            acc.signals.push({ ...part.signals[i], t });
+            acc.sequenceRF.push(part.sequenceRF[i]);
+            acc.sequenceGradX.push(part.sequenceGradX[i]);
+            acc.sequenceGradY.push(part.sequenceGradY[i]);
+            acc.sequenceGradZ.push(part.sequenceGradZ[i]);
+            acc.sequenceADC.push(0);
+        }
+    }
+
+    function createEmptyTimeline() {
+        return {
+            timeSteps: [],
+            signals: [],
+            sequenceRF: [],
+            sequenceGradX: [],
+            sequenceGradY: [],
+            sequenceGradZ: [],
+            sequenceADC: []
+        };
+    }
+
     class MRIPreparation {
         /**
          * @param {Object} config
@@ -145,6 +200,7 @@
                 dtMs: 0.5,
                 precision: 'f64',
                 recordHistory: false,
+                recordTimeline: false,
                 ...config
             };
         }
@@ -321,6 +377,9 @@
                 adaptive: runScenario === 'PULSEQ'
             };
 
+            const wantTimeline = Boolean(cfg.recordTimeline);
+            let timeline = wantTimeline ? createEmptyTimeline() : null;
+
             if (!cfg.autoConverge) {
                 const totalDurMs = numFixed * effectiveTR;
                 const sim = new BlochMod(
@@ -332,6 +391,7 @@
                     { ...baseParams, initialMagnetization: currentMag }
                 );
                 const res = sim.run();
+                if (wantTimeline) timeline = extractTimeline(res, 0);
                 currentMag = res.finalMagnetization;
                 trCount = numFixed;
 
@@ -358,6 +418,7 @@
                         { ...baseParams, initialMagnetization: currentMag, rfSpoilTrOffset: k }
                     );
                     const res = sim.run();
+                    if (wantTimeline) appendTimeline(timeline, res, k * effectiveTR);
                     delta = maxMagnetizationDelta(currentMag, res.finalMagnetization);
                     currentMag = res.finalMagnetization;
                     trCount = k + 1;
@@ -368,7 +429,7 @@
                 }
             }
 
-            return {
+            const out = {
                 initialMagnetization: currentMag,
                 prepDurationMs: trCount * effectiveTR,
                 numDummyTRs: trCount,
@@ -377,6 +438,8 @@
                 prepType: PREP_TYPES.STEADY_STATE,
                 rfSpoilTrOffset: cfg.rfSpoiling ? trCount : 0
             };
+            if (wantTimeline) out.timeline = timeline;
+            return out;
         }
 
         _runAlphaHalfPrep(isochromats, initMag, seq) {
@@ -412,6 +475,8 @@
                 }
             );
             const res = sim.run();
+            const wantTimeline = Boolean(cfg.recordTimeline);
+            const timeline = wantTimeline ? extractTimeline(res, 0) : null;
             let currentMag = res.finalMagnetization;
             let totalDurMs = totalS * 1000.0;
             const extraDummy = Math.max(0, Math.round(Number(cfg.numDummyTRs || 0)));
@@ -423,11 +488,14 @@
                     numDummyTRs: extraDummy,
                     autoConverge: false
                 })._runSteadyStateDummyTRs(isochromats, currentMag, seq);
+                if (wantTimeline && dummyRes.timeline) {
+                    appendTimeline(timeline, dummyRes.timeline, totalDurMs);
+                }
                 currentMag = dummyRes.initialMagnetization;
                 totalDurMs += dummyRes.prepDurationMs;
             }
 
-            return {
+            const out = {
                 initialMagnetization: currentMag,
                 prepDurationMs: totalDurMs,
                 numDummyTRs: extraDummy,
@@ -436,12 +504,17 @@
                 prepType: PREP_TYPES.ALPHA_HALF,
                 rfSpoilTrOffset: cfg.rfSpoiling ? extraDummy : 0
             };
+            if (wantTimeline) out.timeline = timeline;
+            return out;
         }
 
         _runLinearRampPrep(isochromats, initMag, seq) {
             const cfg = this.config;
             const numRamp = Math.max(2, Math.round(Number(cfg.numDummyTRs || 10)));
             let currentMag = initMag;
+
+            const wantTimeline = Boolean(cfg.recordTimeline);
+            const timeline = wantTimeline ? createEmptyTimeline() : null;
 
             for (let k = 1; k <= numRamp; k++) {
                 const rampFlip = seq.flipAngle * (k / numRamp);
@@ -469,10 +542,12 @@
                         initialMagnetization: currentMag
                     }
                 );
-                currentMag = sim.run().finalMagnetization;
+                const res = sim.run();
+                if (wantTimeline) appendTimeline(timeline, res, (k - 1) * seq.TR);
+                currentMag = res.finalMagnetization;
             }
 
-            return {
+            const out = {
                 initialMagnetization: currentMag,
                 prepDurationMs: numRamp * seq.TR,
                 numDummyTRs: numRamp,
@@ -481,6 +556,8 @@
                 prepType: PREP_TYPES.LINEAR_RAMP,
                 rfSpoilTrOffset: cfg.rfSpoiling ? numRamp : 0
             };
+            if (wantTimeline) out.timeline = timeline;
+            return out;
         }
 
         _runInversionOrSaturation(isochromats, initMag, opts) {
@@ -524,7 +601,7 @@
             );
 
             const res = sim.run();
-            return {
+            const out = {
                 initialMagnetization: res.finalMagnetization,
                 prepDurationMs: totalS * 1000.0,
                 numDummyTRs: 0,
@@ -533,6 +610,8 @@
                 prepType: opts.prepType,
                 rfSpoilTrOffset: 0
             };
+            if (this.config.recordTimeline) out.timeline = extractTimeline(res, 0);
+            return out;
         }
 
         _runT2Prep(isochromats, initMag, opts) {
@@ -598,7 +677,7 @@
             );
 
             const res = sim.run();
-            return {
+            const out = {
                 initialMagnetization: res.finalMagnetization,
                 prepDurationMs: totalS * 1000.0,
                 numDummyTRs: 0,
@@ -607,6 +686,8 @@
                 prepType: PREP_TYPES.T2_PREP,
                 rfSpoilTrOffset: 0
             };
+            if (this.config.recordTimeline) out.timeline = extractTimeline(res, 0);
+            return out;
         }
     }
 

@@ -1770,11 +1770,13 @@ async function runSimulation() {
 
     const prepConfig = getPreparationConfig();
     const prepBadgeEl = document.getElementById('prepStatusBadge');
+    let activePrepResult = null;
     if (prepConfig.type !== 'none' && typeof MRIPreparation !== 'undefined') {
-        const prepResult = MRIPreparation.prepare(isochromats, {
+        activePrepResult = MRIPreparation.prepare(isochromats, {
             ...prepConfig,
             dtMs: Math.max(dt, 0.5),
-            precision: simParams.precision
+            precision: simParams.precision,
+            recordTimeline: true
         }, {
             scenario,
             frameType: frame,
@@ -1785,16 +1787,16 @@ async function runSimulation() {
             pulseqSequence: simParams.pulseqSequence,
             gradScale: simParams.gradScale
         });
-        simParams.initialMagnetization = prepResult.initialMagnetization;
+        simParams.initialMagnetization = activePrepResult.initialMagnetization;
         if (prepConfig.rfSpoiling && (prepConfig.type === 'steady_state' || prepConfig.type === 'alpha_half' || prepConfig.type === 'linear_ramp')) {
             simParams.rfSpoiling = true;
-            simParams.rfSpoilTrOffset = prepResult.rfSpoilTrOffset || 0;
+            simParams.rfSpoilTrOffset = activePrepResult.rfSpoilTrOffset || 0;
         }
         if (prepBadgeEl) {
-            if (prepResult.numDummyTRs > 0) {
-                prepBadgeEl.innerText = `${prepResult.numDummyTRs} TRs (${Math.round(prepResult.prepDurationMs)} ms)`;
+            if (activePrepResult.numDummyTRs > 0) {
+                prepBadgeEl.innerText = `${activePrepResult.numDummyTRs} TRs (${Math.round(activePrepResult.prepDurationMs)} ms)`;
             } else {
-                prepBadgeEl.innerText = `Prepared (${Math.round(prepResult.prepDurationMs)} ms)`;
+                prepBadgeEl.innerText = `Prepared (${Math.round(activePrepResult.prepDurationMs)} ms)`;
             }
         }
     } else if (prepBadgeEl) {
@@ -1842,6 +1844,9 @@ async function runSimulation() {
         simResults = gpuRes;
     } else {
         simResults = simulator.run();
+    }
+    if (activePrepResult) {
+        simResults.preparation = activePrepResult;
     }
 
     // Ensure 3D displayed isochromats always animate according to sequence dynamics,
@@ -2014,17 +2019,34 @@ function updateChartData() {
     const gz = [];
     const adcWindows = [];
 
+    const prepData = simResults.preparation;
+    const prepTl = (prepData && prepData.timeline && prepData.timeline.signals && prepData.timeline.signals.length > 0)
+        ? prepData.timeline
+        : null;
+    const prepDur = prepTl ? (prepData.prepDurationMs || 0) : 0;
+
     const gradXArr = simResults.sequenceGradX || simResults.sequenceGrad || [];
     const gradYArr = simResults.sequenceGradY || [];
     const gradZArr = simResults.sequenceGradZ || [];
-    const hasGy = gradYArr.some(v => Math.abs(v) > 1e-9);
-    const hasGz = gradZArr.some(v => Math.abs(v) > 1e-9);
+    const prepGradX = prepTl ? (prepTl.sequenceGradX || []) : [];
+    const prepGradY = prepTl ? (prepTl.sequenceGradY || []) : [];
+    const prepGradZ = prepTl ? (prepTl.sequenceGradZ || []) : [];
 
-    const maxRF = Math.max(...simResults.sequenceRF, 1.0);
+    const hasGy = gradYArr.some(v => Math.abs(v) > 1e-9) || prepGradY.some(v => Math.abs(v) > 1e-9);
+    const hasGz = gradZArr.some(v => Math.abs(v) > 1e-9) || prepGradZ.some(v => Math.abs(v) > 1e-9);
+
+    const maxRF = Math.max(
+        ...simResults.sequenceRF,
+        ...(prepTl ? prepTl.sequenceRF : [0]),
+        1.0
+    );
     const maxGrad = Math.max(
         ...gradXArr.map(Math.abs),
+        ...prepGradX.map(Math.abs),
         ...(hasGy ? gradYArr.map(Math.abs) : [0]),
+        ...(hasGy ? prepGradY.map(Math.abs) : [0]),
         ...(hasGz ? gradZArr.map(Math.abs) : [0]),
+        ...(hasGz ? prepGradZ.map(Math.abs) : [0]),
         2 * Math.PI * 30.0
     );
     const stride = Math.max(1, Math.floor(simResults.signals.length / 550));
@@ -2037,6 +2059,28 @@ function updateChartData() {
         else if (!isA && inAdc) { inAdc = false; adcWindows.push({ startMs: adcStart, endMs: simResults.signals[i].t }); }
     }
     if (inAdc) adcWindows.push({ startMs: adcStart, endMs: simResults.signals[simResults.signals.length - 1].t });
+
+    if (prepTl && prepDur > 0) {
+        const prepStride = Math.max(1, Math.floor(prepTl.signals.length / 450));
+        for (let i = 0; i < prepTl.signals.length; i += prepStride) {
+            const pt = prepTl.signals[i];
+            tMs.push(pt.t - prepDur);
+            mag.push(pt.Mxy);
+            mz.push(pt.Mz);
+            rf.push(prepTl.sequenceRF[i] / maxRF);
+            gx.push((prepGradX[i] || 0) / maxGrad);
+            gy.push((prepGradY[i] || 0) / maxGrad);
+            gz.push((prepGradZ[i] || 0) / maxGrad);
+        }
+        const pLast = prepTl.signals.length - 1;
+        tMs.push(prepTl.signals[pLast].t - prepDur);
+        mag.push(prepTl.signals[pLast].Mxy);
+        mz.push(prepTl.signals[pLast].Mz);
+        rf.push(prepTl.sequenceRF[pLast] / maxRF);
+        gx.push((prepGradX[pLast] || 0) / maxGrad);
+        gy.push((prepGradY[pLast] || 0) / maxGrad);
+        gz.push((prepGradZ[pLast] || 0) / maxGrad);
+    }
 
     for (let i = 0; i < simResults.signals.length; i += stride) {
         const pt = simResults.signals[i];
@@ -2058,14 +2102,16 @@ function updateChartData() {
     gy.push((gradYArr[finalIdx] || 0) / maxGrad);
     gz.push((gradZArr[finalIdx] || 0) / maxGrad);
 
-    const xRange = [0, currentSimTime];
-    const uiRev = `${document.getElementById('scenarioSelect')?.value || ''}_${currentSimTime}_${document.getElementById('trInput')?.value || ''}_${interfaceConfig.showAdc}_${interfaceConfig.showMz}_${interfaceConfig.showPlotGrid}`;
+    const xRange = [prepDur > 0 ? -prepDur : 0, currentSimTime];
+    const prepWindow = prepDur > 0 ? { startMs: -prepDur, endMs: 0, label: 'Prep' } : null;
+    const uiRev = `${document.getElementById('scenarioSelect')?.value || ''}_${prepData?.prepType || 'none'}_${prepDur}_${currentSimTime}_${document.getElementById('trInput')?.value || ''}_${interfaceConfig.showAdc}_${interfaceConfig.showMz}_${interfaceConfig.showPlotGrid}`;
 
     mriPlotter.plot_signal(signalEl, { tMs, mag, mz: interfaceConfig.showMz !== false ? mz : null }, {
         title: interfaceConfig.showMz !== false ? 'Magnetization Signal (|Mxy|, Mz)' : 'Magnetization Signal (|Mxy|)',
         xLabel: 'Time (ms)',
         yLabel: 'M / M₀',
         xRange,
+        prepWindow,
         uirevision: uiRev,
         yRange: [-1.1, 1.1],
         currentTimeMs: animationCurrentTimeMs,
@@ -2084,6 +2130,7 @@ function updateChartData() {
         title: 'Pulse Sequence (RF |B₁|, Gx, Gy, Gz, ADC)',
         xLabel: 'Time (ms)',
         xRange,
+        prepWindow,
         uirevision: uiRev,
         currentTimeMs: animationCurrentTimeMs,
         showAdc: interfaceConfig.showAdc !== false,
@@ -2104,7 +2151,8 @@ function updateChartData() {
                         .finally(() => { syncing = false; });
                 } else if (ev['xaxis.autorange'] === true) {
                     syncing = true;
-                    Plotly.relayout(dst, { 'xaxis.range': [0, currentSimTime], 'xaxis.autorange': false })
+                    const pDur = (simResults?.preparation?.timeline && simResults.preparation.prepDurationMs) ? simResults.preparation.prepDurationMs : 0;
+                    Plotly.relayout(dst, { 'xaxis.range': [pDur > 0 ? -pDur : 0, currentSimTime], 'xaxis.autorange': false })
                         .finally(() => { syncing = false; });
                 }
             });
@@ -2129,7 +2177,8 @@ function updatePlotCursor(timeMs, force = false) {
         line: { color: '#ec4899', width: 2, dash: 'dot' }
     };
     if (signalEl && signalEl.layout) {
-        Plotly.relayout(signalEl, { shapes: [cursorShape] });
+        const sigBase = (signalEl.layout.shapes || []).filter(s => s.type === 'rect');
+        Plotly.relayout(signalEl, { shapes: sigBase.concat([cursorShape]) });
     }
     if (seqEl && seqEl.layout) {
         const baseShapes = (seqEl.layout.shapes || []).filter(s => s.type === 'rect');

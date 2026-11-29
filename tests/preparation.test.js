@@ -201,4 +201,27 @@ describe('MRIPreparation (Preparation Sequences Module)', () => {
         assert.equal(kspace.matrixSize, 16);
         assert.equal(kspace.meta.engine, 'bloch-2d');
     });
+
+    it('records preparation waveform & signal timeline when recordTimeline is true', () => {
+        const spins = [{ id: 'tl1', x: 0, T1: 800, T2: 80, PD: 1.0, w: 0 }];
+        const types = [
+            { type: 'steady_state', numDummyTRs: 4 },
+            { type: 'alpha_half', numDummyTRs: 2 },
+            { type: 'linear_ramp', numDummyTRs: 4 },
+            { type: 'inversion_recovery', tiMs: 100 },
+            { type: 'saturation_recovery', tsMs: 80 },
+            { type: 't2_prep', t2PrepDurationMs: 40 }
+        ];
+        for (const cfg of types) {
+            const res = MRIPreparation.prepare(spins, { ...cfg, recordTimeline: true, dtMs: 0.5 }, {
+                scenario: 'GRE', TE: 15, TR: 50, flipAngle: 20
+            });
+            assert.ok(res.timeline, `Missing timeline for ${cfg.type}`);
+            assert.ok(res.timeline.timeSteps.length > 5, `Empty timeline for ${cfg.type}`);
+            assert.equal(res.timeline.sequenceRF.length, res.timeline.timeSteps.length);
+            assert.equal(res.timeline.sequenceGradX.length, res.timeline.timeSteps.length);
+            assert.ok(res.timeline.sequenceRF.some(v => v > 0), `Expected RF pulse in timeline for ${cfg.type}`);
+            assert.ok(res.timeline.sequenceADC.every(v => v === 0), `Expected non-acquired ADC=0 in prep for ${cfg.type}`);
+        }
+    });
 });

@@ -161,6 +161,25 @@
             }
 
             const shapes = [];
+            const annotations = [];
+            if (opts.prepWindow && opts.prepWindow.endMs > opts.prepWindow.startMs) {
+                shapes.push({
+                    type: 'rect', xref: 'x', yref: 'paper',
+                    x0: opts.prepWindow.startMs, x1: opts.prepWindow.endMs, y0: 0, y1: 1,
+                    fillcolor: 'rgba(250, 204, 21, 0.06)',
+                    line: { color: 'rgba(250, 204, 21, 0.45)', width: 1, dash: 'dash' }
+                });
+                annotations.push({
+                    x: 0.5 * (opts.prepWindow.startMs + opts.prepWindow.endMs),
+                    y: 0.98,
+                    xref: 'x',
+                    yref: 'paper',
+                    text: opts.prepWindow.label || 'Prep',
+                    showarrow: false,
+                    font: { size: 9, color: 'rgba(250, 204, 21, 0.85)' },
+                    yanchor: 'top'
+                });
+            }
             if (showAdc) {
                 for (const win of adcWindows) {
                     shapes.push({
@@ -198,7 +217,8 @@
                     { title: { text: yLabel, font: { size: 10 }, standoff: 4 }, zeroline: true },
                     gridOpt
                 )),
-                shapes
+                shapes,
+                annotations
             });
 
             return this._render(container, traces, layout);
@@ -238,6 +258,25 @@
             }
 
             const shapes = [];
+            const sigAnnotations = [];
+            if (opts.prepWindow && opts.prepWindow.endMs > opts.prepWindow.startMs) {
+                shapes.push({
+                    type: 'rect', xref: 'x', yref: 'paper',
+                    x0: opts.prepWindow.startMs, x1: opts.prepWindow.endMs, y0: 0, y1: 1,
+                    fillcolor: 'rgba(250, 204, 21, 0.06)',
+                    line: { color: 'rgba(250, 204, 21, 0.45)', width: 1, dash: 'dash' }
+                });
+                sigAnnotations.push({
+                    x: 0.5 * (opts.prepWindow.startMs + opts.prepWindow.endMs),
+                    y: 0.98,
+                    xref: 'x',
+                    yref: 'paper',
+                    text: opts.prepWindow.label || 'Prep',
+                    showarrow: false,
+                    font: { size: 9, color: 'rgba(250, 204, 21, 0.85)' },
+                    yanchor: 'top'
+                });
+            }
             if (typeof opts.currentTimeMs === 'number') {
                 shapes.push({
                     type: 'line', xref: 'x', yref: 'paper',
@@ -246,13 +285,16 @@
                 });
             }
 
-            const annotations = (markers || []).map(m => ({
-                x: m.tMs, y: m.y !== undefined ? m.y : 0.95,
-                xref: 'x', yref: m.y !== undefined ? 'y' : 'paper',
-                text: m.label, showarrow: true, arrowhead: 2,
-                ax: 0, ay: -22, font: { size: 10, color: '#fde047' },
-                arrowcolor: '#fde047'
-            }));
+            const annotations = [
+                ...sigAnnotations,
+                ...(markers || []).map(m => ({
+                    x: m.tMs, y: m.y !== undefined ? m.y : 0.95,
+                    xref: 'x', yref: m.y !== undefined ? 'y' : 'paper',
+                    text: m.label, showarrow: true, arrowhead: 2,
+                    ax: 0, ay: -22, font: { size: 10, color: '#fde047' },
+                    arrowcolor: '#fde047'
+                }))
+            ];
 
             const xExtra = opts.xRange
                 ? { range: opts.xRange, autorange: false, minallowed: opts.xRange[0], maxallowed: opts.xRange[1] }
