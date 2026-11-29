@@ -620,6 +620,12 @@ dialog .actions {
     color: #ffffff;
 }
 
+.sidebar-tab:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+    pointer-events: auto;
+}
+
 .sidebar-tab-pane {
     display: none;
     flex-direction: column;

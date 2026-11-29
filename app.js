@@ -14,9 +14,42 @@ let activePulseqSequence = null;
 let activePulseqRawText = '';
 let pulseqGradScale = 1.0;
 
+// Interface configuration (persisted in localStorage)
+const DEFAULT_INTERFACE_CONFIG = {
+    sphereRadius: 0.08,
+    arrowScale: 1.0,
+    max3dSpins: 5000,
+    showAxes: true,
+    showGrid: true,
+    showAdc: true,
+    showMz: true,
+    showPlotGrid: true
+};
+let interfaceConfig = { ...DEFAULT_INTERFACE_CONFIG };
+try {
+    const savedCfg = localStorage.getItem('mrijs_interface_cfg');
+    if (savedCfg) interfaceConfig = { ...DEFAULT_INTERFACE_CONFIG, ...JSON.parse(savedCfg) };
+} catch (_) {}
+currentSphereRadius = interfaceConfig.sphereRadius;
+
+function saveInterfaceConfig() {
+    try { localStorage.setItem('mrijs_interface_cfg', JSON.stringify(interfaceConfig)); } catch (_) {}
+}
+
+function isSoASpins(spins) {
+    return Boolean(spins && !Array.isArray(spins) && typeof spins.count === 'number');
+}
+
+function getSpinCount(spins) {
+    return isSoASpins(spins) ? spins.count : (spins ? spins.length : 0);
+}
+
 // Three.js variables
 let scene, camera, renderer, controls;
+let gridHelperRef = null;
+let axesGroupRef = null;
 let spinVisuals = {}; // Maps spinId -> { index, color, visible }
+let displayedSpinIndices = []; // Subsampled spin indices rendered in 3D when count > max3dSpins
 
 // Shared THREE.InstancedMesh resources (3 draw calls total regardless of isochromat count)
 let instancedSpheres = null;
@@ -89,25 +122,42 @@ function ensureInstancedSpinMeshes(requiredCount) {
 }
 
 function syncInstancedColorsAndLayout() {
-    const count = isochromats.length;
-    ensureInstancedSpinMeshes(count);
+    const count = getSpinCount(isochromats);
+    const max3d = Math.max(256, Number(interfaceConfig.max3dSpins || 5000));
+    const stride = count > max3d ? Math.ceil(count / max3d) : 1;
+
+    displayedSpinIndices = [];
+    for (let i = 0; i < count; i += stride) {
+        displayedSpinIndices.push(i);
+    }
+    const visCount = displayedSpinIndices.length;
+    ensureInstancedSpinMeshes(visCount);
     if (!instancedSpheres) return;
 
     spinVisuals = {};
-    for (let i = 0; i < count; i++) {
-        const spin = isochromats[i];
-        const colorStr = spin.color || spinPalette[i % spinPalette.length];
-        spin.color = colorStr;
-        const visible = spin.visible !== false;
-        spinVisuals[spin.id] = { index: i, color: colorStr, visible };
+    const soa = isSoASpins(isochromats);
+    for (let vIdx = 0; vIdx < visCount; vIdx++) {
+        const i = displayedSpinIndices[vIdx];
+        let colorStr;
+        if (soa) {
+            const gId = isochromats.groupIdx ? isochromats.groupIdx[i] : 0;
+            const gMeta = isochromats.groupMeta && isochromats.groupMeta[gId];
+            colorStr = (gMeta && gMeta.color) || spinPalette[gId % spinPalette.length];
+        } else {
+            const spin = isochromats[i];
+            colorStr = spin.color || spinPalette[i % spinPalette.length];
+            spin.color = colorStr;
+            const visible = spin.visible !== false;
+            spinVisuals[spin.id] = { index: vIdx, color: colorStr, visible };
+        }
 
         _instColor.set(colorStr);
-        instancedSpheres.setColorAt(i, _instColor);
-        instancedShafts.setColorAt(i, _instColor);
-        instancedCones.setColorAt(i, _instColor);
+        instancedSpheres.setColorAt(vIdx, _instColor);
+        instancedShafts.setColorAt(vIdx, _instColor);
+        instancedCones.setColorAt(vIdx, _instColor);
     }
 
-    if (count > 0) {
+    if (visCount > 0) {
         if (instancedSpheres.instanceColor) instancedSpheres.instanceColor.needsUpdate = true;
         if (instancedShafts.instanceColor) instancedShafts.instanceColor.needsUpdate = true;
         if (instancedCones.instanceColor) instancedCones.instanceColor.needsUpdate = true;
@@ -220,7 +270,13 @@ function initThree() {
     gridHelper.rotation.x = Math.PI / 2; // Lie flat in XY plane (remember Z is up)
     gridHelper.position.y = 0;
     gridHelper.position.z = -0.01; // slightly below spins
+    gridHelper.visible = interfaceConfig.showGrid !== false;
+    gridHelperRef = gridHelper;
     scene.add(gridHelper);
+
+    axesGroupRef = new THREE.Group();
+    axesGroupRef.visible = interfaceConfig.showAxes !== false;
+    scene.add(axesGroupRef);
 
     // Labeled main magnetic field vector B0 at the side
     createB0Vector();
@@ -254,36 +310,38 @@ function createB0Vector() {
     const dir = new THREE.Vector3(0, 0, 1.0);
     const length = 2.0;
     const hex = 0xf59e0b; // Gold
-    
+    const target = axesGroupRef || scene;
+
     const arrow = new THREE.ArrowHelper(dir, origin, length, hex, 0.4, 0.2);
-    scene.add(arrow);
+    target.add(arrow);
 
     // Label B0
     const b0Label = createTextSprite('B0', '#f59e0b', new THREE.Vector3(6.0, 0, 1.3));
-    scene.add(b0Label);
+    target.add(b0Label);
 }
 
 // Draw coordinate axes cues in the bottom-left corner of the viewport
 function createCoordinateAxes() {
     const origin = new THREE.Vector3(-6.0, 0, -1.0);
-    
+    const target = axesGroupRef || scene;
+
     // X-Axis (Red)
     const arrowX = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), origin, 1.0, 0xef4444, 0.2, 0.1);
-    scene.add(arrowX);
+    target.add(arrowX);
     const labelX = createTextSprite('X', '#ef4444', new THREE.Vector3(-4.8, 0, -1.0));
-    scene.add(labelX);
+    target.add(labelX);
 
     // Y-Axis (Green)
     const arrowY = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), origin, 1.0, 0x10b981, 0.2, 0.1);
-    scene.add(arrowY);
+    target.add(arrowY);
     const labelY = createTextSprite('Y', '#10b981', new THREE.Vector3(-6.0, 1.2, -1.0));
-    scene.add(labelY);
+    target.add(labelY);
 
     // Z-Axis (Blue)
     const arrowZ = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), origin, 1.0, 0x3b82f6, 0.2, 0.1);
-    scene.add(arrowZ);
+    target.add(arrowZ);
     const labelZ = createTextSprite('Z', '#3b82f6', new THREE.Vector3(-6.0, 0, 0.2));
-    scene.add(labelZ);
+    target.add(labelZ);
 }
 
 // Helper to generate text sprites for 3D labeling
@@ -322,43 +380,99 @@ function initChart() {
     });
 }
 
+// Check whether the currently selected sequence supports 2D spatial imaging
+function isImagingCapableSequence() {
+    const scenario = document.getElementById('scenarioSelect')?.value || 'FID';
+    if (scenario === 'GRE' || scenario === 'SE') return true;
+    if (scenario === 'FID') return false;
+    if (scenario === 'PULSEQ') {
+        if (!activePulseqSequence) return false;
+        if (typeof activePulseqSequence.getSummary === 'function') {
+            return activePulseqSequence.getSummary().numGradients > 0;
+        }
+        return Array.isArray(activePulseqSequence.blocks) && activePulseqSequence.blocks.some(b => b.gx || b.gy || b.gz);
+    }
+    return false;
+}
+
+function updateImagingTabAvailability() {
+    const imagingTab = document.querySelector('.sidebar-tab[data-tab="tabImaging"]');
+    if (!imagingTab) return;
+    const allowed = isImagingCapableSequence();
+    imagingTab.disabled = !allowed;
+    imagingTab.title = allowed
+        ? '2D k-space Acquisition & Image Reconstruction'
+        : 'Imaging requires spatial encoding gradients (select GRE, SE, or a Pulseq sequence with gradients)';
+
+    if (!allowed && imagingTab.classList.contains('active')) {
+        const seqTab = document.querySelector('.sidebar-tab[data-tab="tabSequence"]');
+        if (seqTab) seqTab.click();
+    }
+}
+
 // Load a phantom preset from MRI_PHANTOMS (BrainWeb, Sphere, Circle, Square, etc.)
-function loadPhantomPreset(presetKey, densityOverride) {
+function loadPhantomPreset(presetKey, densityOverride, targetCountOverride) {
     spinVisuals = {};
     isochromats = [];
 
     const densitySlider = document.getElementById('phantomDensitySlider');
     const densityValEl = document.getElementById('phantomDensityVal');
+    const targetInput = document.getElementById('phantomTargetSpinsInput');
+    const estEl = document.getElementById('phantomTotalEst');
     const presetMeta = (typeof MRI_PHANTOMS !== 'undefined' && MRI_PHANTOMS.PHANTOM_PRESETS[presetKey]) || null;
     const density = densityOverride !== undefined
         ? densityOverride
-        : (presetMeta && presetMeta.defaultDensity ? presetMeta.defaultDensity : (densitySlider ? parseInt(densitySlider.value, 10) : 11));
+        : (presetMeta && presetMeta.defaultDensity ? presetMeta.defaultDensity : (densitySlider ? parseInt(densitySlider.value, 10) : 32));
 
     if (densitySlider && densityOverride === undefined) {
-        densitySlider.value = Math.max(5, Math.min(21, density));
+        densitySlider.value = Math.max(5, Math.min(256, density));
     }
     if (densityValEl && densitySlider) {
         densityValEl.textContent = `${densitySlider.value}`;
     }
 
-    const specs = (typeof MRI_PHANTOMS !== 'undefined')
-        ? MRI_PHANTOMS.createPhantom(presetKey, density)
-        : [{ x: 0, y: 0, z: 0, T1: 800, T2: 100, PD: 1.0, w: 0, group: 'Default', color: '#3b82f6' }];
+    let targetCount = targetCountOverride;
+    if (targetCount === undefined && targetInput && targetInput.value.trim() !== '') {
+        const parsed = parseInt(targetInput.value, 10);
+        if (Number.isFinite(parsed) && parsed > 0) {
+            targetCount = Math.min(5000000, parsed);
+        }
+    }
 
-    // Auto-scale arrow length and sphere radius so dense phantoms (like BrainWeb 15x15) stay crisp
-    const count = specs.length;
+    const useSoA = typeof MRI_PHANTOMS !== 'undefined' && typeof MRI_PHANTOMS.createPhantomSoA === 'function' && (
+        (targetCount !== undefined && targetCount > 0) ||
+        density > 64
+    );
+
+    let count = 0;
+    if (useSoA) {
+        const effectiveTarget = targetCount !== undefined && targetCount > 0
+            ? targetCount
+            : (presetKey === 'sphere' ? Math.round(0.55 * density * density * density) : (presetKey === 'line_default' || presetKey === 'water_fat' || presetKey === 'inhomog_fan' ? density : Math.round(0.6 * density * density)));
+        isochromats = MRI_PHANTOMS.createPhantomSoA(presetKey, effectiveTarget);
+        count = isochromats.count;
+    } else {
+        const specs = (typeof MRI_PHANTOMS !== 'undefined')
+            ? MRI_PHANTOMS.createPhantom(presetKey, density)
+            : [{ x: 0, y: 0, z: 0, T1: 800, T2: 100, PD: 1.0, w: 0, group: 'Default', color: '#3b82f6' }];
+        count = specs.length;
+        specs.forEach((s, idx) => {
+            const spin = Object.assign({
+                id: `spin_${idx + 1}_${Date.now().toString(36).slice(-3)}`,
+                y: 0,
+                z: 0,
+                group: 'Custom Spins'
+            }, s);
+            addSpinState(spin, idx, true);
+        });
+    }
+
+    if (estEl) {
+        estEl.textContent = count >= 1000000 ? `${(count / 1000000).toFixed(2)}M spins` : (count >= 1000 ? `${(count / 1000).toFixed(1)}K spins` : `${count} spins`);
+    }
+
+    // Auto-scale arrow length so dense phantoms stay crisp
     baseArrowLength = count > 80 ? 0.52 : (count > 25 ? 0.78 : 1.3);
-    currentSphereRadius = count > 80 ? 0.09 : (count > 25 ? 0.08 : 0.09);
-
-    specs.forEach((s, idx) => {
-        const spin = Object.assign({
-            id: `spin_${idx + 1}_${Date.now().toString(36).slice(-3)}`,
-            y: 0,
-            z: 0,
-            group: 'Custom Spins'
-        }, s);
-        addSpinState(spin, idx, true);
-    });
     syncInstancedColorsAndLayout();
 
     updateSpinListTable();
@@ -430,10 +544,12 @@ function setupEventListeners() {
             if (!activePulseqSequence) {
                 const presetVal = document.getElementById('pulseqPresetSelect')?.value || 'FID';
                 loadPulseqPreset(presetVal);
+                updateImagingTabAvailability();
                 return;
             }
         }
         
+        updateImagingTabAvailability();
         runSimulation();
     });
 
@@ -449,9 +565,10 @@ function setupEventListeners() {
         }
     });
 
-    // Sidebar Tabs (Sequence vs Phantoms & Spins)
+    // Sidebar Tabs (Sequence vs Phantoms & Spins vs Imaging)
     document.querySelectorAll('.sidebar-tab').forEach(tab => {
         tab.addEventListener('click', () => {
+            if (tab.disabled) return;
             document.querySelectorAll('.sidebar-tab').forEach(t => {
                 t.classList.remove('active');
                 t.setAttribute('aria-selected', 'false');
@@ -484,25 +601,56 @@ function setupEventListeners() {
         });
     }
 
-    // Phantom Preset Loader & Density Slider
+    // Phantom Preset Loader, Density Slider & Target Isochromat Presets (up to 5M)
     const loadPhantomBtn = document.getElementById('loadPhantomBtn');
     const phantomPresetSelect = document.getElementById('phantomPresetSelect');
     const phantomDensitySlider = document.getElementById('phantomDensitySlider');
     const phantomDensityVal = document.getElementById('phantomDensityVal');
+    const phantomTargetSpinsInput = document.getElementById('phantomTargetSpinsInput');
+
     if (loadPhantomBtn && phantomPresetSelect) {
         loadPhantomBtn.addEventListener('click', () => {
             const d = phantomDensitySlider ? parseInt(phantomDensitySlider.value, 10) : undefined;
             loadPhantomPreset(phantomPresetSelect.value, d);
         });
         phantomPresetSelect.addEventListener('change', () => {
+            if (phantomTargetSpinsInput) phantomTargetSpinsInput.value = '';
             loadPhantomPreset(phantomPresetSelect.value);
         });
     }
     if (phantomDensitySlider && phantomPresetSelect) {
         phantomDensitySlider.addEventListener('input', () => {
+            if (phantomTargetSpinsInput) phantomTargetSpinsInput.value = '';
             const d = parseInt(phantomDensitySlider.value, 10);
             if (phantomDensityVal) phantomDensityVal.textContent = `${d}`;
+        });
+        phantomDensitySlider.addEventListener('change', () => {
+            const d = parseInt(phantomDensitySlider.value, 10);
             loadPhantomPreset(phantomPresetSelect.value, d);
+        });
+    }
+    document.querySelectorAll('.phantom-count-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const cnt = parseInt(btn.getAttribute('data-count'), 10);
+            if (phantomTargetSpinsInput) phantomTargetSpinsInput.value = String(cnt);
+            if (phantomPresetSelect) loadPhantomPreset(phantomPresetSelect.value, undefined, cnt);
+        });
+    });
+    if (phantomTargetSpinsInput && phantomPresetSelect) {
+        const applyCustomCount = () => {
+            const raw = parseInt(phantomTargetSpinsInput.value, 10);
+            if (Number.isFinite(raw) && raw > 0) {
+                const clamped = Math.max(1, Math.min(5000000, raw));
+                phantomTargetSpinsInput.value = String(clamped);
+                loadPhantomPreset(phantomPresetSelect.value, undefined, clamped);
+            }
+        };
+        phantomTargetSpinsInput.addEventListener('change', applyCustomCount);
+        phantomTargetSpinsInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                applyCustomCount();
+            }
         });
     }
 
@@ -627,20 +775,95 @@ function setupEventListeners() {
     });
 
     // Settings -> Interface Configuration
+    const syncInterfaceDialogUI = () => {
+        const sRad = document.getElementById('sphereRadiusSlider');
+        const sRadVal = document.getElementById('sphereRadiusVal');
+        if (sRad) sRad.value = interfaceConfig.sphereRadius;
+        if (sRadVal) sRadVal.innerText = Number(interfaceConfig.sphereRadius).toFixed(2);
+
+        const aScale = document.getElementById('arrowScaleSlider');
+        const aScaleVal = document.getElementById('arrowScaleVal');
+        if (aScale) aScale.value = interfaceConfig.arrowScale;
+        if (aScaleVal) aScaleVal.innerText = Number(interfaceConfig.arrowScale).toFixed(2);
+
+        const m3d = document.getElementById('max3dSpinsSelect');
+        if (m3d) m3d.value = String(interfaceConfig.max3dSpins);
+
+        const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = Boolean(val); };
+        setChk('cfgShowAxes', interfaceConfig.showAxes);
+        setChk('cfgShowGrid', interfaceConfig.showGrid);
+        setChk('cfgShowAdc', interfaceConfig.showAdc);
+        setChk('cfgShowMz', interfaceConfig.showMz);
+        setChk('cfgShowPlotGrid', interfaceConfig.showPlotGrid);
+    };
+
     document.getElementById('menuInterfaceConfig').addEventListener('click', (e) => {
         e.preventDefault();
         closeAllMenus();
-        document.getElementById('sphereRadiusSlider').value = currentSphereRadius;
-        document.getElementById('sphereRadiusVal').innerText = currentSphereRadius.toFixed(2);
+        syncInterfaceDialogUI();
         document.getElementById('interfaceDialog').showModal();
     });
 
     // Sphere size slider input
     document.getElementById('sphereRadiusSlider').addEventListener('input', (e) => {
         const rad = parseFloat(e.target.value);
+        interfaceConfig.sphereRadius = rad;
         document.getElementById('sphereRadiusVal').innerText = rad.toFixed(2);
+        saveInterfaceConfig();
         updateSphereRadius(rad);
     });
+
+    const arrowScaleSlider = document.getElementById('arrowScaleSlider');
+    if (arrowScaleSlider) {
+        arrowScaleSlider.addEventListener('input', (e) => {
+            const sc = parseFloat(e.target.value);
+            interfaceConfig.arrowScale = sc;
+            const valEl = document.getElementById('arrowScaleVal');
+            if (valEl) valEl.innerText = sc.toFixed(2);
+            saveInterfaceConfig();
+            updateSpinVisualsAtTime(animationCurrentTimeMs);
+        });
+    }
+
+    const max3dSpinsSelect = document.getElementById('max3dSpinsSelect');
+    if (max3dSpinsSelect) {
+        max3dSpinsSelect.addEventListener('change', (e) => {
+            interfaceConfig.max3dSpins = parseInt(e.target.value, 10) || 5000;
+            saveInterfaceConfig();
+            syncInstancedColorsAndLayout();
+            updateSpinVisualsAtTime(animationCurrentTimeMs);
+        });
+    }
+
+    const bindCfgToggle = (id, key, onChange) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('change', () => {
+            interfaceConfig[key] = el.checked;
+            saveInterfaceConfig();
+            onChange(el.checked);
+        });
+    };
+    bindCfgToggle('cfgShowAxes', 'showAxes', (v) => { if (axesGroupRef) axesGroupRef.visible = v; });
+    bindCfgToggle('cfgShowGrid', 'showGrid', (v) => { if (gridHelperRef) gridHelperRef.visible = v; });
+    bindCfgToggle('cfgShowAdc', 'showAdc', () => updateChartData());
+    bindCfgToggle('cfgShowMz', 'showMz', () => updateChartData());
+    bindCfgToggle('cfgShowPlotGrid', 'showPlotGrid', () => updateChartData());
+
+    const resetInterfaceCfgBtn = document.getElementById('resetInterfaceCfgBtn');
+    if (resetInterfaceCfgBtn) {
+        resetInterfaceCfgBtn.addEventListener('click', () => {
+            interfaceConfig = { ...DEFAULT_INTERFACE_CONFIG };
+            saveInterfaceConfig();
+            syncInterfaceDialogUI();
+            updateSphereRadius(interfaceConfig.sphereRadius);
+            if (axesGroupRef) axesGroupRef.visible = interfaceConfig.showAxes;
+            if (gridHelperRef) gridHelperRef.visible = interfaceConfig.showGrid;
+            syncInstancedColorsAndLayout();
+            updateSpinVisualsAtTime(animationCurrentTimeMs);
+            updateChartData();
+        });
+    }
 
     // Help -> Quick Guide
     document.getElementById('menuQuickGuide').addEventListener('click', (e) => {
@@ -1050,8 +1273,9 @@ function handleCanvasLeftClick(event) {
         ? raycaster.intersectObject(instancedSpheres)
         : [];
 
-    if (intersects.length > 0 && intersects[0].instanceId !== undefined) {
-        const hitSpin = isochromats[intersects[0].instanceId];
+    if (intersects.length > 0 && intersects[0].instanceId !== undefined && !isSoASpins(isochromats)) {
+        const spinIdx = displayedSpinIndices[intersects[0].instanceId];
+        const hitSpin = isochromats[spinIdx];
         if (hitSpin) {
             openEditSpinDialog(hitSpin);
         }
@@ -1073,8 +1297,9 @@ function handleCanvasRightClick(event) {
         ? raycaster.intersectObject(instancedSpheres)
         : [];
 
-    if (intersects.length > 0 && intersects[0].instanceId !== undefined) {
-        const hitSpin = isochromats[intersects[0].instanceId];
+    if (intersects.length > 0 && intersects[0].instanceId !== undefined && !isSoASpins(isochromats)) {
+        const spinIdx = displayedSpinIndices[intersects[0].instanceId];
+        const hitSpin = isochromats[spinIdx];
         if (hitSpin) {
             openEditSpinDialog(hitSpin);
             return;
@@ -1143,12 +1368,76 @@ function openEditSpinDialog(spin) {
 function updateSpinListTable() {
     const container = document.getElementById('spinGroupsContainer');
     const badge = document.getElementById('spinCountBadge');
-    if (badge) badge.textContent = String(isochromats.length);
+    const totalCount = getSpinCount(isochromats);
+    if (badge) {
+        badge.textContent = totalCount >= 1000000
+            ? `${(totalCount / 1000000).toFixed(2)}M`
+            : totalCount.toLocaleString();
+    }
     if (!container) return;
     container.innerHTML = '';
 
-    if (isochromats.length === 0) {
+    if (totalCount === 0) {
         container.innerHTML = '<div style="text-align:center;color:var(--text-muted);font-size:0.76rem;padding:1rem;">No active spins. Load a phantom preset or click "+ Add".</div>';
+        return;
+    }
+
+    if (isSoASpins(isochromats)) {
+        const metaList = isochromats.groupMeta || [];
+        metaList.forEach((gm, gId) => {
+            const details = document.createElement('details');
+            details.className = 'spin-group-card';
+            if (metaList.length <= 2) details.open = true;
+
+            const summary = document.createElement('summary');
+            summary.className = 'spin-group-summary';
+            summary.innerHTML = `
+                <span style="display:flex;align-items:center;gap:0.4rem;">
+                    <span class="spin-color-dot" style="background-color:${gm.color};"></span>
+                    <span>${gm.name}</span>
+                    <span class="spin-group-meta">(${gm.count.toLocaleString()})</span>
+                </span>
+                <span class="spin-group-meta">T1:${gm.T1} T2:${gm.T2}</span>
+            `;
+            details.appendChild(summary);
+
+            const ctrlRow = document.createElement('div');
+            ctrlRow.className = 'spin-group-controls';
+            ctrlRow.innerHTML = `
+                <label>T1 <input type="number" class="grp-t1" value="${gm.T1}" min="10" step="10"></label>
+                <label>T2 <input type="number" class="grp-t2" value="${gm.T2}" min="5" step="5"></label>
+                <label style="margin-left:auto;display:flex;align-items:center;gap:3px;cursor:pointer;">
+                    <input type="checkbox" class="grp-vis" ${gm.visible !== false ? 'checked' : ''}> 3D
+                </label>
+            `;
+            const t1In = ctrlRow.querySelector('.grp-t1');
+            const t2In = ctrlRow.querySelector('.grp-t2');
+            const visIn = ctrlRow.querySelector('.grp-vis');
+
+            t1In.addEventListener('change', () => {
+                const v = Math.max(1, parseFloat(t1In.value) || gm.T1);
+                gm.T1 = v;
+                for (let i = 0; i < totalCount; i++) {
+                    if (isochromats.groupIdx[i] === gId) isochromats.T1[i] = v;
+                }
+                runSimulation();
+            });
+            t2In.addEventListener('change', () => {
+                const v = Math.max(1, parseFloat(t2In.value) || gm.T2);
+                gm.T2 = v;
+                for (let i = 0; i < totalCount; i++) {
+                    if (isochromats.groupIdx[i] === gId) isochromats.T2[i] = v;
+                }
+                runSimulation();
+            });
+            visIn.addEventListener('change', () => {
+                gm.visible = visIn.checked;
+                updateSpinVisualsAtTime(animationCurrentTimeMs);
+            });
+            details.appendChild(ctrlRow);
+            container.appendChild(details);
+        });
+        if (typeof lucide !== 'undefined') lucide.createIcons();
         return;
     }
 
@@ -1263,7 +1552,8 @@ async function runSimulation() {
     currentSimTime = parseFloat(document.getElementById('simTimeInput').value) || 300;
 
     // Run simulation with explicit timing validation (no silent TE clamping)
-    const dt = isochromats.length > 90 ? 0.5 : 0.2;
+    const spinCount = getSpinCount(isochromats);
+    const dt = spinCount > 50000 ? 1.0 : (spinCount > 90 ? 0.5 : 0.2);
     const simParams = {
         flipAngle,
         TE,
@@ -1301,7 +1591,7 @@ async function runSimulation() {
 
     const useGpu = typeof BlochSimulatorGPU !== 'undefined' && (
         backendMode === 'gpu-f32' ||
-        (backendMode === 'auto' && isochromats.length > 5000)
+        (backendMode === 'auto' && spinCount > 5000)
     );
 
     if (useGpu) {
@@ -1383,7 +1673,7 @@ function runImagingPipeline() {
     const metaEl = document.getElementById('reconMetaText');
     if (metaEl) {
         const engLabel = acqMode === 'bloch-2d' ? 'Bloch 2D' : 'Analytical';
-        metaEl.textContent = `${isochromats.length} spins → ${matrixSize}×${matrixSize} k-space | ${engLabel} | σ=${noisePct}% | ${apodize ? 'Hamming IFFT' : 'IFFT'}`;
+        metaEl.textContent = `${getSpinCount(isochromats).toLocaleString()} spins → ${matrixSize}×${matrixSize} k-space | ${engLabel} | σ=${noisePct}% | ${apodize ? 'Hamming IFFT' : 'IFFT'}`;
     }
 }
 
@@ -1435,8 +1725,8 @@ function updateChartData() {
         mz.push(pt.Mz);
         rf.push(simResults.sequenceRF[i] / maxRF);
         gx.push((gradXArr[i] || 0) / maxGrad);
-        if (hasGy) gy.push((gradYArr[i] || 0) / maxGrad);
-        if (hasGz) gz.push((gradZArr[i] || 0) / maxGrad);
+        gy.push((gradYArr[i] || 0) / maxGrad);
+        gz.push((gradZArr[i] || 0) / maxGrad);
     }
 
     const finalIdx = simResults.signals.length - 1;
@@ -1445,20 +1735,21 @@ function updateChartData() {
     mz.push(simResults.signals[finalIdx].Mz);
     rf.push(simResults.sequenceRF[finalIdx] / maxRF);
     gx.push((gradXArr[finalIdx] || 0) / maxGrad);
-    if (hasGy) gy.push((gradYArr[finalIdx] || 0) / maxGrad);
-    if (hasGz) gz.push((gradZArr[finalIdx] || 0) / maxGrad);
+    gy.push((gradYArr[finalIdx] || 0) / maxGrad);
+    gz.push((gradZArr[finalIdx] || 0) / maxGrad);
 
     const xRange = [0, currentSimTime];
-    const uiRev = `${document.getElementById('scenarioSelect')?.value || ''}_${currentSimTime}_${document.getElementById('trInput')?.value || ''}`;
+    const uiRev = `${document.getElementById('scenarioSelect')?.value || ''}_${currentSimTime}_${document.getElementById('trInput')?.value || ''}_${interfaceConfig.showAdc}_${interfaceConfig.showMz}_${interfaceConfig.showPlotGrid}`;
 
-    mriPlotter.plot_signal(signalEl, { tMs, mag, mz }, {
-        title: 'Magnetization Signal (|Mxy|, Mz)',
+    mriPlotter.plot_signal(signalEl, { tMs, mag, mz: interfaceConfig.showMz !== false ? mz : null }, {
+        title: interfaceConfig.showMz !== false ? 'Magnetization Signal (|Mxy|, Mz)' : 'Magnetization Signal (|Mxy|)',
         xLabel: 'Time (ms)',
         yLabel: 'M / M₀',
         xRange,
         uirevision: uiRev,
         yRange: [-1.1, 1.1],
         currentTimeMs: animationCurrentTimeMs,
+        showGrid: interfaceConfig.showPlotGrid !== false,
         margin: { l: 48, r: 16, t: 26, b: 24 }
     });
 
@@ -1466,15 +1757,17 @@ function updateChartData() {
         tMs,
         rf,
         gx,
-        ...(hasGy ? { gy } : {}),
-        ...(hasGz ? { gz } : {}),
+        gy,
+        gz,
         adcWindows
     }, {
-        title: (hasGy || hasGz) ? 'Pulse Sequence (RF |B₁| & Gradients Gx/Gy/Gz)' : 'Pulse Sequence (RF |B₁| & Gradient Gx)',
+        title: 'Pulse Sequence (RF |B₁|, Gx, Gy, Gz, ADC)',
         xLabel: 'Time (ms)',
         xRange,
         uirevision: uiRev,
         currentTimeMs: animationCurrentTimeMs,
+        showAdc: interfaceConfig.showAdc !== false,
+        showGrid: interfaceConfig.showPlotGrid !== false,
         margin: { l: 48, r: 16, t: 22, b: 40 }
     });
 
@@ -1526,9 +1819,11 @@ function updatePlotCursor(timeMs, force = false) {
 
 // Animates the 3D spheres/arrows based on current time step using THREE.InstancedMesh (3 draw calls total)
 function updateSpinVisualsAtTime(timeMs) {
-    const count = isochromats.length;
-    if (!instancedSpheres || count === 0) return;
+    const count = getSpinCount(isochromats);
+    const visCount = displayedSpinIndices.length;
+    if (!instancedSpheres || count === 0 || visCount === 0) return;
 
+    const soa = isSoASpins(isochromats);
     const hasHistory = Boolean(simResults && simResults.spinHistory && simResults.spinHistory.length > 0);
     let stepStates = null;
     if (hasHistory) {
@@ -1543,30 +1838,47 @@ function updateSpinVisualsAtTime(timeMs) {
     }
 
     const headLen = 0.25;
-    for (let idx = 0; idx < count; idx++) {
-        const spin = isochromats[idx];
-        const visible = spin.visible !== false;
+    const arrowScaleMult = Number(interfaceConfig.arrowScale || 1.0);
+    for (let vIdx = 0; vIdx < visCount; vIdx++) {
+        const idx = displayedSpinIndices[vIdx];
+        let visible, sx, sy, sz, pd;
+        if (soa) {
+            const gId = isochromats.groupIdx ? isochromats.groupIdx[idx] : 0;
+            const gm = isochromats.groupMeta && isochromats.groupMeta[gId];
+            visible = !gm || gm.visible !== false;
+            sx = isochromats.x[idx];
+            sy = isochromats.y ? isochromats.y[idx] : 0;
+            sz = isochromats.z ? isochromats.z[idx] : 0;
+            pd = isochromats.PD[idx];
+        } else {
+            const spin = isochromats[idx];
+            visible = spin && spin.visible !== false;
+            sx = spin ? spin.x : 0;
+            sy = spin ? (spin.y || 0) : 0;
+            sz = spin ? (spin.z || 0) : 0;
+            pd = spin ? (spin.PD || 1.0) : 1.0;
+        }
 
         if (!visible) {
-            instancedSpheres.setMatrixAt(idx, _zeroMat);
-            instancedShafts.setMatrixAt(idx, _zeroMat);
-            instancedCones.setMatrixAt(idx, _zeroMat);
+            instancedSpheres.setMatrixAt(vIdx, _zeroMat);
+            instancedShafts.setMatrixAt(vIdx, _zeroMat);
+            instancedCones.setMatrixAt(vIdx, _zeroMat);
             continue;
         }
 
-        const px = spin.x * 4.5;
-        const py = (spin.y || 0) * 4.5;
-        const pz = (spin.z || 0) * 2.5;
+        const px = sx * 4.5;
+        const py = sy * 4.5;
+        const pz = sz * 2.5;
 
         // 1. Sphere transform
         _instPos.set(px, py, pz);
         _instQuat.identity();
         _instScale.set(currentSphereRadius, currentSphereRadius, currentSphereRadius);
         _instMat.compose(_instPos, _instQuat, _instScale);
-        instancedSpheres.setMatrixAt(idx, _instMat);
+        instancedSpheres.setMatrixAt(vIdx, _instMat);
 
         // 2. Magnetization vector arrow transform
-        const M = (stepStates && stepStates[idx]) ? stepStates[idx] : [0, 0, spin.PD || 1.0];
+        const M = (stepStates && stepStates[idx]) ? stepStates[idx] : [0, 0, pd];
         const totalMag = Math.hypot(M[0], M[1], M[2]);
 
         if (totalMag > 1e-6) {
@@ -1574,14 +1886,14 @@ function updateSpinVisualsAtTime(timeMs) {
             _instDir.set(M[0] * invMag, M[1] * invMag, M[2] * invMag);
             _instQuat.setFromUnitVectors(_instUp, _instDir);
 
-            const arrowLen = totalMag * baseArrowLength;
+            const arrowLen = totalMag * baseArrowLength * arrowScaleMult;
             const shaftLen = Math.max(0.001, arrowLen - headLen * 0.8);
 
             // Shaft
             _instPos.set(px, py, pz);
             _instScale.set(1, shaftLen, 1);
             _instMat.compose(_instPos, _instQuat, _instScale);
-            instancedShafts.setMatrixAt(idx, _instMat);
+            instancedShafts.setMatrixAt(vIdx, _instMat);
 
             // Cone tip positioned at end of arrow
             _instPos.set(
@@ -1591,10 +1903,10 @@ function updateSpinVisualsAtTime(timeMs) {
             );
             _instScale.set(1, 1, 1);
             _instMat.compose(_instPos, _instQuat, _instScale);
-            instancedCones.setMatrixAt(idx, _instMat);
+            instancedCones.setMatrixAt(vIdx, _instMat);
         } else {
-            instancedShafts.setMatrixAt(idx, _zeroMat);
-            instancedCones.setMatrixAt(idx, _zeroMat);
+            instancedShafts.setMatrixAt(vIdx, _zeroMat);
+            instancedCones.setMatrixAt(vIdx, _zeroMat);
         }
     }
 
@@ -1820,8 +2132,9 @@ function importPulseqText(seqText, fileName = 'sequence.seq') {
             scenarioSelect.dispatchEvent(new Event('change'));
         }
 
-        // Update metadata card
+        // Update metadata card & Imaging tab availability
         updatePulseqSummary(seq, fileName);
+        updateImagingTabAvailability();
 
         // Adjust simulation time to match sequence duration if sensible
         if (seq.totalDuration > 0) {

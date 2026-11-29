@@ -36,7 +36,7 @@ describe('2D Imaging Pipeline (MRINoise, MRIAcquisition, MRIReconstruction)', ()
         assert.ok(wFID > 0 && wFID <= spin.PD);
     });
 
-    it('MRIAcquisition clamps matrixSize to [8, 64] and averages co-located spins', () => {
+    it('MRIAcquisition clamps matrixSize to [8, 256] and averages co-located spins', () => {
         const acq = new MRIAcquisition(new MRINoise(1337));
         const spins = [
             { x: 0, y: 0, T1: 800, T2: 80, PD: 1.0, w: 0 },
@@ -44,8 +44,8 @@ describe('2D Imaging Pipeline (MRINoise, MRIAcquisition, MRIReconstruction)', ()
         ];
         const small = acq.acquire2D(spins, { matrixSize: 2, scenario: 'SE' });
         assert.equal(small.matrixSize, 8);
-        const large = acq.acquire2D(spins, { matrixSize: 128, scenario: 'SE' });
-        assert.equal(large.matrixSize, 64);
+        const large = acq.acquire2D(spins, { matrixSize: 512, scenario: 'SE' });
+        assert.equal(large.matrixSize, 256);
 
         const single = acq.acquire2D([spins[0]], { matrixSize: 16, scenario: 'SE', TE: 40, TR: 1000 });
         const doubled = acq.acquire2D(spins, { matrixSize: 16, scenario: 'SE', TE: 40, TR: 1000 });

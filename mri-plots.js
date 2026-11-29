@@ -120,10 +120,15 @@
 
         /**
          * KomaMRIPlots-style Sequence Diagram:
-         * Stacked synchronized subplots for RF |B1|, Gradients (Gx, Gy, Gz), and ADC windows.
+         * Stacked synchronized subplots for RF |B1|, Gx, Gy, Gz, and ADC readout windows.
          */
         plot_seq(container, seqData, opts = {}) {
-            const { tMs = [], rf = [], gx = [], gy = [], gz = [], adcWindows = [] } = seqData;
+            const { tMs = [], rf = [], gx = [], gy = null, gz = null, adcWindows = [] } = seqData;
+            const zeros = tMs.length ? new Array(tMs.length).fill(0) : [];
+            const gyVals = (gy && gy.length) ? gy : zeros;
+            const gzVals = (gz && gz.length) ? gz : zeros;
+            const showAdc = opts.showAdc !== false;
+
             const traces = [
                 {
                     x: tMs, y: rf, name: '|B₁| (μT)', type: 'scatter', mode: 'lines',
@@ -135,34 +140,41 @@
                     x: tMs, y: gx, name: 'Gx (mT/m)', type: 'scatter', mode: 'lines',
                     line: { color: this.theme.gxColor, width: 2 },
                     xaxis: 'x', yaxis: 'y2'
+                },
+                {
+                    x: tMs, y: gyVals, name: 'Gy (mT/m)', type: 'scatter', mode: 'lines',
+                    line: { color: this.theme.gyColor, width: 1.8 },
+                    xaxis: 'x', yaxis: 'y3'
+                },
+                {
+                    x: tMs, y: gzVals, name: 'Gz (mT/m)', type: 'scatter', mode: 'lines',
+                    line: { color: this.theme.gzColor, width: 1.8 },
+                    xaxis: 'x', yaxis: 'y4'
                 }
             ];
 
-            const hasGy = gy && gy.some(v => Math.abs(v) > 1e-6);
-            const hasGz = gz && gz.some(v => Math.abs(v) > 1e-6);
-            if (hasGy) {
+            // Legend entry for ADC windows (Plotly shapes do not appear in the legend)
+            if (showAdc && adcWindows.length > 0) {
                 traces.push({
-                    x: tMs, y: gy, name: 'Gy (mT/m)', type: 'scatter', mode: 'lines',
-                    line: { color: this.theme.gyColor, width: 1.8, dash: 'dot' },
-                    xaxis: 'x', yaxis: 'y2'
-                });
-            }
-            if (hasGz) {
-                traces.push({
-                    x: tMs, y: gz, name: 'Gz (mT/m)', type: 'scatter', mode: 'lines',
-                    line: { color: this.theme.gzColor, width: 1.8, dash: 'dash' },
-                    xaxis: 'x', yaxis: 'y2'
+                    x: [null], y: [null], name: 'ADC', type: 'scatter', mode: 'lines',
+                    fill: 'tozeroy', fillcolor: this.theme.adcColor,
+                    line: { color: 'rgba(244, 63, 94, 0.75)', width: 1.5 },
+                    xaxis: 'x', yaxis: 'y',
+                    showlegend: true,
+                    hoverinfo: 'skip'
                 });
             }
 
             const shapes = [];
-            for (const win of adcWindows) {
-                shapes.push({
-                    type: 'rect', xref: 'x', yref: 'paper',
-                    x0: win.startMs, x1: win.endMs, y0: 0, y1: 1,
-                    fillcolor: this.theme.adcColor,
-                    line: { color: 'rgba(244, 63, 94, 0.6)', width: 1 }
-                });
+            if (showAdc) {
+                for (const win of adcWindows) {
+                    shapes.push({
+                        type: 'rect', xref: 'x', yref: 'paper',
+                        x0: win.startMs, x1: win.endMs, y0: 0, y1: 1,
+                        fillcolor: this.theme.adcColor,
+                        line: { color: 'rgba(244, 63, 94, 0.55)', width: 1 }
+                    });
+                }
             }
 
             if (typeof opts.currentTimeMs === 'number') {
@@ -177,15 +189,25 @@
                 ? { range: opts.xRange, autorange: false, minallowed: opts.xRange[0], maxallowed: opts.xRange[1] }
                 : {};
             const xLabel = opts.xLabel || 'Tiempo (ms)';
+            const isAllZero = (arr) => !arr || arr.length === 0 || arr.every(v => Math.abs(v) < 1e-6);
+            const gradExtra = (arr, domain) => Object.assign(
+                { domain, title: { font: { size: 10 }, standoff: 4 }, zeroline: true },
+                isAllZero(arr) ? { range: [-1.05, 1.05], nticks: 3 } : { nticks: 3 }
+            );
+            const gridOpt = opts.showGrid === false ? { showgrid: false } : {};
+
             const layout = Object.assign(this._baseLayout(opts), {
                 uirevision: opts.uirevision,
-                grid: { rows: 2, columns: 1, pattern: 'coupled', roworder: 'top to bottom' },
+                grid: { rows: 4, columns: 1, pattern: 'coupled', roworder: 'top to bottom' },
                 xaxis: this._axisStyle(xLabel, Object.assign(
-                    { anchor: 'y2', title: { text: xLabel, font: { size: 10 }, standoff: 6 } },
+                    { anchor: 'y4', title: { text: xLabel, font: { size: 10 }, standoff: 6 } },
+                    gridOpt,
                     xExtra
                 )),
-                yaxis: this._axisStyle('RF', { domain: [0.58, 1.0], title: { text: 'RF', font: { size: 10 }, standoff: 4 } }),
-                yaxis2: this._axisStyle('Grad', { domain: [0.0, 0.42], title: { text: 'Grad', font: { size: 10 }, standoff: 4 } }),
+                yaxis: this._axisStyle('RF', Object.assign({ domain: [0.78, 1.0], title: { text: 'RF', font: { size: 10 }, standoff: 4 }, nticks: 3 }, gridOpt)),
+                yaxis2: this._axisStyle('Gx', Object.assign(gradExtra(gx, [0.52, 0.74]), gridOpt)),
+                yaxis3: this._axisStyle('Gy', Object.assign(gradExtra(gyVals, [0.26, 0.48]), gridOpt)),
+                yaxis4: this._axisStyle('Gz', Object.assign(gradExtra(gzVals, [0.0, 0.22]), gridOpt)),
                 shapes
             });
 
@@ -245,10 +267,11 @@
             const xExtra = opts.xRange
                 ? { range: opts.xRange, autorange: false, minallowed: opts.xRange[0], maxallowed: opts.xRange[1] }
                 : {};
+            const gridOpt = opts.showGrid === false ? { showgrid: false } : {};
             const layout = Object.assign(this._baseLayout(opts), {
                 uirevision: opts.uirevision,
-                xaxis: this._axisStyle(opts.xLabel || 'Tiempo (ms)', xExtra),
-                yaxis: this._axisStyle(opts.yLabel || 'Magnetización (u.a.)', opts.yRange ? { range: opts.yRange } : {}),
+                xaxis: this._axisStyle(opts.xLabel || 'Tiempo (ms)', Object.assign({}, gridOpt, xExtra)),
+                yaxis: this._axisStyle(opts.yLabel || 'Magnetización (u.a.)', Object.assign({}, gridOpt, opts.yRange ? { range: opts.yRange } : {})),
                 shapes,
                 annotations
             });

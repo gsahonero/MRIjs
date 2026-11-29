@@ -56,9 +56,9 @@
                     </div>
                 </div>
                 <div class="menu-item">
-                    <a href="workshop.html" class="menu-link-highlight" title="Taller Interactivo de MRI (Español)">
+                    <a href="workshops.html" class="menu-link-highlight" title="Workshops Catalogue">
                         <i data-lucide="presentation" style="width:14px; height:14px; vertical-align: middle; margin-right: 4px;"></i>
-                        Workshop
+                        Workshops
                     </a>
                 </div>
                 <div class="menu-item">
@@ -240,10 +240,21 @@
                     </div>
                     <div class="form-group" style="margin-bottom: 0.6rem;">
                         <div style="display:flex;justify-content:space-between;align-items:center;">
-                            <label for="phantomDensitySlider" style="margin:0;">Isochromat Density</label>
-                            <span id="phantomDensityVal" style="font-family:var(--font-mono);font-size:0.75rem;color:#38bdf8;">15</span>
+                            <label for="phantomDensitySlider" style="margin:0;">Grid Density (<span id="phantomDensityVal">32</span>)</label>
+                            <span id="phantomTotalEst" style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-secondary);"></span>
                         </div>
-                        <input type="range" id="phantomDensitySlider" min="5" max="21" step="2" value="15" style="width:100%;margin-top:0.25rem;accent-color:#38bdf8;">
+                        <input type="range" id="phantomDensitySlider" min="5" max="256" step="1" value="32" style="width:100%;margin-top:0.25rem;accent-color:#38bdf8;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.6rem;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem;">
+                            <label for="phantomTargetSpinsInput" style="margin:0;">Number of isochromats in the phantom</label>
+                        </div>
+                        <div style="display:flex;gap:0.35rem;align-items:center;">
+                            <input type="number" id="phantomTargetSpinsInput" min="1" max="5000000" step="1" placeholder="Custom (1 – 5,000,000)" style="flex:1;font-size:0.76rem;">
+                            <button type="button" class="btn phantom-count-preset" data-count="65536" style="padding:0.22rem 0.45rem;font-size:0.68rem;">65K</button>
+                            <button type="button" class="btn phantom-count-preset" data-count="1000000" style="padding:0.22rem 0.45rem;font-size:0.68rem;">1M</button>
+                            <button type="button" class="btn phantom-count-preset" data-count="5000000" style="padding:0.22rem 0.45rem;font-size:0.68rem;">5M</button>
+                        </div>
                     </div>
                     <button id="loadPhantomBtn" type="button" class="btn btn-primary" style="width: 100%; justify-content: center;">
                         <i data-lucide="sparkles" style="width: 13px; height: 13px;"></i> Load Phantom
@@ -289,6 +300,8 @@
                                 <option value="32" selected>32 × 32</option>
                                 <option value="48">48 × 48</option>
                                 <option value="64">64 × 64</option>
+                                <option value="128">128 × 128</option>
+                                <option value="256">256 × 256</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -343,8 +356,8 @@
             <!-- Top Panel: MRIPlots (Plotly.js) Signal & Sequence -->
             <section class="plot-panel">
                 <div class="chart-container-wrapper" style="display: flex; flex-direction: column; gap: 0.35rem; height: 100%;">
-                    <div id="signalPlot" style="flex: 1.05; min-height: 0; width: 100%;"></div>
-                    <div id="sequencePlot" style="flex: 0.95; min-height: 0; width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.06);"></div>
+                    <div id="signalPlot" style="flex: 0.85; min-height: 0; width: 100%;"></div>
+                    <div id="sequencePlot" style="flex: 1.25; min-height: 0; width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.06);"></div>
                 </div>
             </section>
 
@@ -425,14 +438,53 @@
     </dialog>
 
     <!-- Interface Settings Dialog -->
-    <dialog id="interfaceDialog" aria-labelledby="interfaceTitle" style="max-width: 320px;">
+    <dialog id="interfaceDialog" aria-labelledby="interfaceTitle" style="max-width: 420px;">
         <form method="dialog" id="interfaceForm">
             <h3 id="interfaceTitle" style="font-size: 1.1rem; font-weight: 600; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Interface Configuration</h3>
-            <div class="form-group" style="margin-bottom: 1rem;">
+
+            <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #38bdf8; margin-bottom: 0.45rem; font-weight: 600;">3D Viewport</div>
+            <div class="form-group" style="margin-bottom: 0.7rem;">
                 <label for="sphereRadiusSlider">Sphere Size (Radius: <span id="sphereRadiusVal">0.08</span>)</label>
-                <input type="range" id="sphereRadiusSlider" min="0.02" max="0.30" step="0.01" value="0.08" aria-label="Isochromat sphere visual radius" aria-valuemin="0.02" aria-valuemax="0.30" aria-valuenow="0.08" style="width: 100%; margin-top: 0.25rem;">
+                <input type="range" id="sphereRadiusSlider" min="0.02" max="0.30" step="0.01" value="0.08" aria-label="Isochromat sphere visual radius" style="width: 100%; margin-top: 0.25rem; accent-color: #38bdf8;">
             </div>
+            <div class="form-group" style="margin-bottom: 0.7rem;">
+                <label for="arrowScaleSlider">Vector Arrow Scale (<span id="arrowScaleVal">1.00</span>x)</label>
+                <input type="range" id="arrowScaleSlider" min="0.40" max="2.00" step="0.05" value="1.00" aria-label="Magnetization vector arrow length scale" style="width: 100%; margin-top: 0.25rem; accent-color: #38bdf8;">
+            </div>
+            <div class="form-group" style="margin-bottom: 0.75rem;">
+                <label for="max3dSpinsSelect">Max 3D Displayed Isochromats</label>
+                <select id="max3dSpinsSelect">
+                    <option value="1024">1,024 (Fastest)</option>
+                    <option value="2500">2,500</option>
+                    <option value="5000" selected>5,000 (Balanced)</option>
+                    <option value="10000">10,000</option>
+                    <option value="25000">25,000 (High Detail)</option>
+                </select>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-bottom: 0.9rem; font-size: 0.78rem;">
+                <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;color:var(--text-secondary);">
+                    <input type="checkbox" id="cfgShowAxes" checked style="accent-color:#38bdf8;"> Show Axes &amp; B₀
+                </label>
+                <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;color:var(--text-secondary);">
+                    <input type="checkbox" id="cfgShowGrid" checked style="accent-color:#38bdf8;"> Show 3D Grid Floor
+                </label>
+            </div>
+
+            <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #38bdf8; margin-bottom: 0.45rem; font-weight: 600;">Signal &amp; Sequence Plots</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-bottom: 1rem; font-size: 0.78rem;">
+                <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;color:var(--text-secondary);">
+                    <input type="checkbox" id="cfgShowAdc" checked style="accent-color:#f43f5e;"> Show ADC Windows
+                </label>
+                <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;color:var(--text-secondary);">
+                    <input type="checkbox" id="cfgShowMz" checked style="accent-color:#10b981;"> Show Mz Trace
+                </label>
+                <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;color:var(--text-secondary);">
+                    <input type="checkbox" id="cfgShowPlotGrid" checked style="accent-color:#38bdf8;"> Show Plot Gridlines
+                </label>
+            </div>
+
             <div class="actions">
+                <button type="button" id="resetInterfaceCfgBtn" class="btn" style="margin-right: auto;">Reset Defaults</button>
                 <button type="submit" class="btn btn-primary">Close</button>
             </div>
         </form>

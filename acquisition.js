@@ -172,21 +172,44 @@
          * @param {Object} opts - { matrixSize, scenario, TE, TR, flipAngle, noiseLevel, seed }
          */
         acquire2D(spins, opts = {}) {
-            const N = Math.max(8, Math.min(64, Number(opts.matrixSize || 32)));
+            const N = Math.max(8, Math.min(256, Number(opts.matrixSize || 32)));
             const objRe = Array.from({ length: N }, () => new Float64Array(N));
             const objIm = Array.from({ length: N }, () => new Float64Array(N));
-            const counts = Array.from({ length: N }, () => new Uint16Array(N));
+            const counts = Array.from({ length: N }, () => new Uint32Array(N));
+
+            const isSoA = Boolean(spins && !Array.isArray(spins) && typeof spins.count === 'number');
+            const total = isSoA ? spins.count : (spins ? spins.length : 0);
 
             // Rasterize isochromats onto N×N FOV [-1, 1] x [-1, 1]
-            for (const s of (spins || [])) {
-                const ix = Math.round(((s.x + 1.0) * 0.5) * (N - 1));
-                const iy = Math.round((((s.y || 0) + 1.0) * 0.5) * (N - 1));
-                if (ix < 0 || ix >= N || iy < 0 || iy >= N) continue;
-                const w = this.computeSpinWeight(s, opts);
-                const phase = opts.scenario === 'GRE' ? 2 * Math.PI * (s.w || 0) * ((opts.TE || 60) / 1000) : 0;
-                objRe[iy][ix] += w * Math.cos(phase);
-                objIm[iy][ix] += w * Math.sin(phase);
-                counts[iy][ix] += 1;
+            if (isSoA) {
+                const spinObj = { T1: 800, T2: 80, PD: 1.0, w: 0 };
+                for (let idx = 0; idx < total; idx++) {
+                    const sx = spins.x[idx];
+                    const sy = spins.y ? spins.y[idx] : 0;
+                    const ix = Math.round(((sx + 1.0) * 0.5) * (N - 1));
+                    const iy = Math.round(((sy + 1.0) * 0.5) * (N - 1));
+                    if (ix < 0 || ix >= N || iy < 0 || iy >= N) continue;
+                    spinObj.T1 = spins.T1[idx];
+                    spinObj.T2 = spins.T2[idx];
+                    spinObj.PD = spins.PD[idx];
+                    spinObj.w = spins.w[idx];
+                    const w = this.computeSpinWeight(spinObj, opts);
+                    const phase = opts.scenario === 'GRE' ? 2 * Math.PI * spinObj.w * ((opts.TE || 60) / 1000) : 0;
+                    objRe[iy][ix] += w * Math.cos(phase);
+                    objIm[iy][ix] += w * Math.sin(phase);
+                    counts[iy][ix] += 1;
+                }
+            } else {
+                for (const s of (spins || [])) {
+                    const ix = Math.round(((s.x + 1.0) * 0.5) * (N - 1));
+                    const iy = Math.round((((s.y || 0) + 1.0) * 0.5) * (N - 1));
+                    if (ix < 0 || ix >= N || iy < 0 || iy >= N) continue;
+                    const w = this.computeSpinWeight(s, opts);
+                    const phase = opts.scenario === 'GRE' ? 2 * Math.PI * (s.w || 0) * ((opts.TE || 60) / 1000) : 0;
+                    objRe[iy][ix] += w * Math.cos(phase);
+                    objIm[iy][ix] += w * Math.sin(phase);
+                    counts[iy][ix] += 1;
+                }
             }
 
             // Average co-located spins in the same voxel
@@ -215,7 +238,8 @@
             if (!BlochMod) {
                 throw new Error('BlochSimulator is required for acquire2DBloch.');
             }
-            const N = Math.max(8, Math.min(64, Number(opts.matrixSize || 32)));
+            const N = Math.max(8, Math.min(256, Number(opts.matrixSize || 32)));
+            const isSoA = Boolean(spins && !Array.isArray(spins) && typeof spins.count === 'number');
             const spinList = spins || [];
             const scenario = opts.scenario === 'GRE' ? 'GRE' : 'SE';
             const TE = Math.max(10, Number(opts.TE || 40));
@@ -230,7 +254,7 @@
             const dtMs = readoutMs / N;
             const dtS = dtMs * 0.001;
 
-            const M = spinList.length;
+            const M = isSoA ? spins.count : spinList.length;
             const kRe = Array.from({ length: N }, () => new Float64Array(N));
             const kIm = Array.from({ length: N }, () => new Float64Array(N));
 
@@ -256,9 +280,8 @@
             let totalPD = 0.0;
 
             for (let i = 0; i < M; i++) {
-                const s = spinList[i];
-                const t1 = Math.max(1, Number(s.T1 || 800));
-                const pd = Number(s.PD !== undefined ? s.PD : 1.0);
+                const t1 = Math.max(1, isSoA ? spins.T1[i] : Number(spinList[i].T1 || 800));
+                const pd = isSoA ? spins.PD[i] : Number(spinList[i].PD !== undefined ? spinList[i].PD : 1.0);
                 const E1 = Math.exp(-TR / t1);
                 if (scenario === 'GRE') {
                     const denom = 1.0 - E1 * Math.cos(flipRad);
@@ -266,13 +289,13 @@
                 } else {
                     ssScale[i] = 1.0 - E1;
                 }
-                xArr[i] = Number(s.x || 0);
-                yArr[i] = Number(s.y || 0);
-                zArr[i] = Number(s.z || 0);
+                xArr[i] = isSoA ? spins.x[i] : Number(spinList[i].x || 0);
+                yArr[i] = isSoA ? (spins.y ? spins.y[i] : 0) : Number(spinList[i].y || 0);
+                zArr[i] = isSoA ? (spins.z ? spins.z[i] : 0) : Number(spinList[i].z || 0);
                 t1Arr[i] = t1;
-                t2Arr[i] = Math.max(1, Number(s.T2 || 80));
+                t2Arr[i] = Math.max(1, isSoA ? spins.T2[i] : Number(spinList[i].T2 || 80));
                 pdArr[i] = pd * ssScale[i];
-                wArr[i] = Number(s.w || 0);
+                wArr[i] = isSoA ? spins.w[i] : Number(spinList[i].w || 0);
                 totalPD += pdArr[i];
             }
 

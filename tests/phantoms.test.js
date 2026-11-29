@@ -63,4 +63,14 @@ describe('MRIjs Phantoms', () => {
         const fallback = createPhantom('non_existent_preset');
         assert.equal(fallback.length, PHANTOM_PRESETS.line_default.defaultDensity);
     });
+
+    it('builds high-density SoA BrainWeb phantom up to 5,000,000 isochromats', () => {
+        const { createPhantomSoA } = require('../phantoms.js');
+        const soa = createPhantomSoA('brainweb', 5000000);
+        assert.equal(soa.isSoA, true);
+        assert.ok(soa.count >= 4500000 && soa.count <= 5000000, `Expected ~5M spins, got ${soa.count}`);
+        assert.ok(soa.groupMeta.some(g => g.name === 'White Matter' && g.count > 0));
+        assert.ok(soa.groupMeta.some(g => g.name === 'Gray Matter' && g.count > 0));
+        assert.ok(soa.groupMeta.some(g => g.name === 'CSF' && g.count > 0));
+    });
 });

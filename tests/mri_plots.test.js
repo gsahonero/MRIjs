@@ -61,9 +61,18 @@ describe('AbstractPlotBackend & MRIPlots', () => {
         }, { currentTimeMs: 1.5, xRange: [0, 2], title: 'GRE' });
 
         assert.equal(calls.length, 1);
-        assert.equal(calls[0].traces.length, 4);
+        assert.equal(calls[0].traces.length, 5); // RF, Gx, Gy, Gz, ADC legend
         assert.equal(calls[0].layout.shapes.length, 2);
         assert.equal(calls[0].layout.paper_bgcolor, '#111');
+
+        // Also renders Gx, Gy, Gz tracks even when gy/gz are omitted
+        plotter.plot_seq(container, {
+            tMs: [0, 1, 2],
+            rf: [0, 10, 0],
+            gx: [0, 0, 0],
+            adcWindows: []
+        });
+        assert.equal(calls.at(-1).traces.length, 4); // RF, Gx, Gy, Gz
     });
 
     it('renders signal, isochromats (1D fan & 2D grid), k-space, image, spectrum, line, bar, and purge', () => {
