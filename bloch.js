@@ -242,8 +242,9 @@ class BlochSimulator {
                 : 1.0;
 
             // Optional quadratic RF spoiling phase (e.g. 117 deg)
+            const effTrIdx = trIdx + (this.params.rfSpoilTrOffset ? Number(this.params.rfSpoilTrOffset) : 0);
             const spoilPhase = this.rfSpoiling
-                ? 0.5 * trIdx * (trIdx + 1) * this.rfSpoilIncrementRad
+                ? 0.5 * effTrIdx * (effTrIdx + 1) * this.rfSpoilIncrementRad
                 : 0.0;
 
             if (this.scenario === 'FID') {
@@ -738,9 +739,43 @@ class BlochSimulator {
      * Run the simulation for all isochromats (or slice [startIdx, endIdx)).
      */
     run() {
+        let prepResult = null;
+        const prevInitMag = this.params.initialMagnetization;
+        const prevTrOffset = this.params.rfSpoilTrOffset;
+
+        if (this.params.preparation && this.params.preparation.type && this.params.preparation.type !== 'none' && !prevInitMag) {
+            const PrepMod = (typeof MRIPreparation !== 'undefined')
+                ? MRIPreparation
+                : (typeof require === 'function' ? require('./preparation.js') : null);
+            if (PrepMod) {
+                prepResult = PrepMod.prepare(this.isochromats, this.params.preparation, {
+                    scenario: this.scenario,
+                    frameType: this.frameType,
+                    flipAngle: this.params.flipAngle,
+                    TE: this.params.TE,
+                    TR: this.params.TR,
+                    rfDurationMs: this.rfDuration * 1000.0,
+                    rampTimeMs: this.rampTime * 1000.0,
+                    gradAmpHzPerM: this.G0 / (2.0 * Math.PI),
+                    gradScale: this.gradScale,
+                    pulseqSequence: this.pulseqSequence,
+                    precision: this.params.precision
+                });
+                this.params.initialMagnetization = prepResult.initialMagnetization;
+                if (this.rfSpoiling && prevTrOffset === undefined && prepResult.rfSpoilTrOffset) {
+                    this.params.rfSpoilTrOffset = prepResult.rfSpoilTrOffset;
+                }
+            }
+        }
+
         const numSteps = Math.ceil(this.simulationTime / this.dt);
         const totalSamples = numSteps + 1;
-        const buf = this._prepareBuffers();
+        let buf;
+        try {
+            buf = this._prepareBuffers();
+        } finally {
+            this.params.initialMagnetization = prevInitMag;
+        }
         const { N, Mx, My, Mz, totalPD } = buf;
 
         const recordHistory = this.params.recordHistory !== undefined
@@ -930,6 +965,8 @@ class BlochSimulator {
             }
         }
 
+        this.params.rfSpoilTrOffset = prevTrOffset;
+
         const result = {
             timeSteps,
             signals,
@@ -943,6 +980,9 @@ class BlochSimulator {
             totalPD
         };
 
+        if (prepResult) {
+            result.preparation = prepResult;
+        }
         if (coilSignals) {
             result.coilSignals = coilSignals;
         }

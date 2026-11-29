@@ -225,6 +225,52 @@
                     <span id="parameterWarningText"></span>
                 </div>
             </div>
+
+            <!-- Preparation Sequences Card -->
+            <div class="control-card" id="prepControlCard">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <h3 style="margin: 0; border: none; padding: 0;">Preparation Sequence</h3>
+                    <span id="prepStatusBadge" style="font-size: 0.65rem; font-family: var(--font-mono); color: var(--text-secondary);">M₀ Equilibrium</span>
+                </div>
+                <div class="form-group" style="margin-bottom: 0.6rem;">
+                    <label for="prepTypeSelect">Preparation / Steady-State</label>
+                    <select id="prepTypeSelect">
+                        <option value="none">None (Thermal Equilibrium M₀)</option>
+                        <option value="steady_state">Steady-State Dummy TRs (GRE)</option>
+                        <option value="alpha_half">α/2 – TR/2 Catalyzation (bSSFP)</option>
+                        <option value="linear_ramp">Linear Flip-Angle Ramp</option>
+                        <option value="inversion_recovery">Inversion Recovery (180° – TI)</option>
+                        <option value="saturation_recovery">Saturation Recovery (90° – TS)</option>
+                        <option value="t2_prep">T₂-Preparation (90°–180°–180°–-90°)</option>
+                    </select>
+                </div>
+                <div id="prepDummyGroup" style="display: none;">
+                    <div class="form-row" style="margin-bottom: 0.5rem;">
+                        <div class="form-group">
+                            <label for="prepDummyTrsInput">Dummy TRs</label>
+                            <input type="number" id="prepDummyTrsInput" value="30" min="1" max="500" step="1">
+                        </div>
+                        <div class="form-group" style="justify-content: flex-end;">
+                            <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer; margin-bottom: 0.35rem;">
+                                <input type="checkbox" id="prepRfSpoilingCheckbox" checked>
+                                <span>RF Spoiling</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div id="prepTiGroup" class="form-group" style="display: none; margin-bottom: 0.5rem;">
+                    <label for="prepTiInput">Inversion Time TI (ms)</label>
+                    <input type="number" id="prepTiInput" value="500" min="5" max="5000" step="25">
+                </div>
+                <div id="prepTsGroup" class="form-group" style="display: none; margin-bottom: 0.5rem;">
+                    <label for="prepTsInput">Saturation Recovery TS (ms)</label>
+                    <input type="number" id="prepTsInput" value="300" min="5" max="5000" step="25">
+                </div>
+                <div id="prepT2Group" class="form-group" style="display: none; margin-bottom: 0.5rem;">
+                    <label for="prepT2DurInput">T₂-Prep Duration τ (ms)</label>
+                    <input type="number" id="prepT2DurInput" value="60" min="10" max="300" step="5">
+                </div>
+            </div>
             </div> <!-- /#tabSequence -->
 
             <!-- Tab 2: Phantoms & Spin Groups -->
@@ -465,14 +511,16 @@
                 <input type="range" id="arrowScaleSlider" min="0.40" max="2.00" step="0.05" value="1.00" aria-label="Magnetization vector arrow length scale" style="width: 100%; margin-top: 0.25rem; accent-color: #38bdf8;">
             </div>
             <div class="form-group" style="margin-bottom: 0.75rem;">
-                <label for="max3dSpinsSelect">Max 3D Displayed Isochromats (≤ 20,000)</label>
-                <select id="max3dSpinsSelect">
-                    <option value="1024">1,024 (Fastest)</option>
-                    <option value="2500">2,500</option>
-                    <option value="5000" selected>5,000 (Balanced)</option>
-                    <option value="10000">10,000</option>
-                    <option value="20000">20,000 (Max)</option>
-                </select>
+                <label for="max3dSpinsInput">Max 3D Displayed Isochromats (Recommended ≤ 5,000)</label>
+                <div style="display:flex;gap:0.35rem;align-items:center;">
+                    <input type="number" id="max3dSpinsInput" min="100" max="20000" step="100" value="2500" style="flex:1;font-size:0.8rem;">
+                    <button type="button" class="btn max3d-preset" data-count="1000" style="padding:0.25rem 0.5rem;font-size:0.72rem;">1K</button>
+                    <button type="button" class="btn max3d-preset" data-count="2500" style="padding:0.25rem 0.5rem;font-size:0.72rem;">2.5K</button>
+                    <button type="button" class="btn max3d-preset" data-count="5000" style="padding:0.25rem 0.5rem;font-size:0.72rem;">5K</button>
+                </div>
+                <div id="max3dWarning" style="display:none;color:#fbbf24;font-size:0.72rem;line-height:1.35;margin-top:0.35rem;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:0.4rem 0.55rem;">
+                    <strong>Performance warning:</strong> Visualizing more than 5,000 isochromats in 3D is probably useless due to visual overlap and requires excessive CPU/GPU resources.
+                </div>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-bottom: 0.9rem; font-size: 0.78rem;">
                 <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;color:var(--text-secondary);">
@@ -547,6 +595,7 @@
     <!-- Custom Scripts -->
     <script src="pulseq.js"></script>
     <script src="bloch.js"></script>
+    <script src="preparation.js"></script>
     <script src="bloch-gpu.js"></script>
     <script src="mri-plots.js"></script>
     <script src="phantoms.js"></script>

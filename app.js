@@ -18,7 +18,7 @@ let pulseqGradScale = 1.0;
 const DEFAULT_INTERFACE_CONFIG = {
     sphereRadius: 0.08,
     arrowScale: 1.0,
-    max3dSpins: 5000,
+    max3dSpins: 2500,
     showAxes: true,
     showGrid: true,
     showAdc: true,
@@ -30,7 +30,7 @@ try {
     const savedCfg = localStorage.getItem('mrijs_interface_cfg');
     if (savedCfg) interfaceConfig = { ...DEFAULT_INTERFACE_CONFIG, ...JSON.parse(savedCfg) };
 } catch (_) {}
-interfaceConfig.max3dSpins = Math.max(100, Math.min(20000, Number(interfaceConfig.max3dSpins || 5000)));
+interfaceConfig.max3dSpins = Math.max(100, Math.min(20000, Number(interfaceConfig.max3dSpins || 2500)));
 currentSphereRadius = interfaceConfig.sphereRadius;
 
 function saveInterfaceConfig() {
@@ -587,9 +587,9 @@ function removeSpinState(spinId) {
 function setupEventListeners() {
     // Realistic per-sequence default parameters applied when switching scenario
     const SCENARIO_DEFAULTS = {
-        FID: { flipAngle: 90, tr: 500, simTime: 500 },
-        GRE: { flipAngle: 15, te: 15, tr: 50, simTime: 250 },
-        SE:  { te: 60, tr: 500, simTime: 500 }
+        FID: { flipAngle: 90, tr: 500, simTime: 500, prepType: 'none' },
+        GRE: { flipAngle: 15, te: 15, tr: 50, simTime: 250, prepType: 'steady_state' },
+        SE:  { te: 60, tr: 500, simTime: 500, prepType: 'none' }
     };
 
     // Scenario Combobox
@@ -602,6 +602,7 @@ function setupEventListeners() {
         const trEl = document.getElementById('trInput');
         const simEl = document.getElementById('simTimeInput');
         const modeEl = document.getElementById('simTimeModeSelect');
+        const prepEl = document.getElementById('prepTypeSelect');
 
         if (defs) {
             if (defs.flipAngle !== undefined && flipEl) flipEl.value = String(defs.flipAngle);
@@ -609,6 +610,10 @@ function setupEventListeners() {
             if (defs.tr !== undefined && trEl) trEl.value = String(defs.tr);
             if (defs.simTime !== undefined && simEl && (!modeEl || modeEl.value !== 'all')) {
                 simEl.value = String(defs.simTime);
+            }
+            if (defs.prepType !== undefined && prepEl) {
+                prepEl.value = defs.prepType;
+                updatePreparationControlsUI();
             }
         }
         
@@ -653,6 +658,22 @@ function setupEventListeners() {
         syncSimTimeIfAllTrs();
         runSimulation();
     });
+
+    // Preparation sequence controls
+    const prepTypeSelect = document.getElementById('prepTypeSelect');
+    if (prepTypeSelect) {
+        prepTypeSelect.addEventListener('change', () => {
+            updatePreparationControlsUI();
+            runSimulation();
+        });
+    }
+    ['prepDummyTrsInput', 'prepRfSpoilingCheckbox', 'prepTiInput', 'prepTsInput', 'prepT2DurInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('change', () => runSimulation());
+        }
+    });
+    updatePreparationControlsUI();
 
     // Sim Time Mode (All TRs vs Partial/Custom)
     const simTimeModeSelect = document.getElementById('simTimeModeSelect');
@@ -921,8 +942,10 @@ function setupEventListeners() {
         if (aScale) aScale.value = interfaceConfig.arrowScale;
         if (aScaleVal) aScaleVal.innerText = Number(interfaceConfig.arrowScale).toFixed(2);
 
-        const m3d = document.getElementById('max3dSpinsSelect');
+        const m3d = document.getElementById('max3dSpinsInput');
         if (m3d) m3d.value = String(interfaceConfig.max3dSpins);
+        const m3dWarn = document.getElementById('max3dWarning');
+        if (m3dWarn) m3dWarn.style.display = interfaceConfig.max3dSpins > 5000 ? 'block' : 'none';
 
         const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = Boolean(val); };
         setChk('cfgShowAxes', interfaceConfig.showAxes);
@@ -960,15 +983,32 @@ function setupEventListeners() {
         });
     }
 
-    const max3dSpinsSelect = document.getElementById('max3dSpinsSelect');
-    if (max3dSpinsSelect) {
-        max3dSpinsSelect.addEventListener('change', (e) => {
-            interfaceConfig.max3dSpins = Math.max(100, Math.min(20000, parseInt(e.target.value, 10) || 5000));
-            saveInterfaceConfig();
-            syncInstancedColorsAndLayout();
-            updateSpinVisualsAtTime(animationCurrentTimeMs);
+    const applyMax3dSpins = (rawVal) => {
+        const clamped = Math.max(100, Math.min(20000, parseInt(rawVal, 10) || 2500));
+        interfaceConfig.max3dSpins = clamped;
+        const m3dInput = document.getElementById('max3dSpinsInput');
+        if (m3dInput) m3dInput.value = String(clamped);
+        const m3dWarn = document.getElementById('max3dWarning');
+        if (m3dWarn) m3dWarn.style.display = clamped > 5000 ? 'block' : 'none';
+        saveInterfaceConfig();
+        syncInstancedColorsAndLayout();
+        updateSpinVisualsAtTime(animationCurrentTimeMs, true);
+    };
+
+    const max3dSpinsInput = document.getElementById('max3dSpinsInput');
+    if (max3dSpinsInput) {
+        max3dSpinsInput.addEventListener('input', (e) => {
+            const raw = parseInt(e.target.value, 10);
+            const m3dWarn = document.getElementById('max3dWarning');
+            if (m3dWarn) m3dWarn.style.display = (Number.isFinite(raw) && raw > 5000) ? 'block' : 'none';
         });
+        max3dSpinsInput.addEventListener('change', (e) => applyMax3dSpins(e.target.value));
     }
+    document.querySelectorAll('.max3d-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+            applyMax3dSpins(btn.getAttribute('data-count'));
+        });
+    });
 
     const bindCfgToggle = (id, key, onChange) => {
         const el = document.getElementById(id);
@@ -1673,6 +1713,30 @@ function updateSpinListTable() {
 // Monotonic run counter to prevent out-of-order async GPU completions overwriting newer results
 let _simRunSeq = 0;
 
+function updatePreparationControlsUI() {
+    const prepType = document.getElementById('prepTypeSelect')?.value || 'none';
+    const dummyGrp = document.getElementById('prepDummyGroup');
+    const tiGrp = document.getElementById('prepTiGroup');
+    const tsGrp = document.getElementById('prepTsGroup');
+    const t2Grp = document.getElementById('prepT2Group');
+    if (dummyGrp) dummyGrp.style.display = (prepType === 'steady_state' || prepType === 'alpha_half' || prepType === 'linear_ramp') ? 'block' : 'none';
+    if (tiGrp) tiGrp.style.display = (prepType === 'inversion_recovery') ? 'flex' : 'none';
+    if (tsGrp) tsGrp.style.display = (prepType === 'saturation_recovery') ? 'flex' : 'none';
+    if (t2Grp) t2Grp.style.display = (prepType === 't2_prep') ? 'flex' : 'none';
+}
+
+function getPreparationConfig() {
+    const type = document.getElementById('prepTypeSelect')?.value || 'none';
+    return {
+        type,
+        numDummyTRs: parseInt(document.getElementById('prepDummyTrsInput')?.value || '30', 10),
+        rfSpoiling: Boolean(document.getElementById('prepRfSpoilingCheckbox')?.checked),
+        tiMs: parseFloat(document.getElementById('prepTiInput')?.value || '500'),
+        tsMs: parseFloat(document.getElementById('prepTsInput')?.value || '300'),
+        t2PrepDurationMs: parseFloat(document.getElementById('prepT2DurInput')?.value || '60')
+    };
+}
+
 // Run the Bloch equations simulator
 async function runSimulation() {
     const runSeq = ++_simRunSeq;
@@ -1703,6 +1767,39 @@ async function runSimulation() {
         adaptive: scenario === 'PULSEQ',
         precision: backendMode === 'cpu-f64' ? 'f64' : (backendMode === 'gpu-f32' ? 'f32' : 'f64')
     };
+
+    const prepConfig = getPreparationConfig();
+    const prepBadgeEl = document.getElementById('prepStatusBadge');
+    if (prepConfig.type !== 'none' && typeof MRIPreparation !== 'undefined') {
+        const prepResult = MRIPreparation.prepare(isochromats, {
+            ...prepConfig,
+            dtMs: Math.max(dt, 0.5),
+            precision: simParams.precision
+        }, {
+            scenario,
+            frameType: frame,
+            flipAngle,
+            TE,
+            TR,
+            rampTimeMs: simParams.rampTimeMs,
+            pulseqSequence: simParams.pulseqSequence,
+            gradScale: simParams.gradScale
+        });
+        simParams.initialMagnetization = prepResult.initialMagnetization;
+        if (prepConfig.rfSpoiling && (prepConfig.type === 'steady_state' || prepConfig.type === 'alpha_half' || prepConfig.type === 'linear_ramp')) {
+            simParams.rfSpoiling = true;
+            simParams.rfSpoilTrOffset = prepResult.rfSpoilTrOffset || 0;
+        }
+        if (prepBadgeEl) {
+            if (prepResult.numDummyTRs > 0) {
+                prepBadgeEl.innerText = `${prepResult.numDummyTRs} TRs (${Math.round(prepResult.prepDurationMs)} ms)`;
+            } else {
+                prepBadgeEl.innerText = `Prepared (${Math.round(prepResult.prepDurationMs)} ms)`;
+            }
+        }
+    } else if (prepBadgeEl) {
+        prepBadgeEl.innerText = 'M₀ Equilibrium';
+    }
 
     const simulator = new BlochSimulator(
         isochromats,
@@ -1781,13 +1878,26 @@ async function runSimulation() {
             }
         }
         const dispDt = Math.max(dt, currentSimTime / 240);
+        let dispInitMag = undefined;
+        if (simParams.initialMagnetization) {
+            const dMx = new Float32Array(visN);
+            const dMy = new Float32Array(visN);
+            const dMz = new Float32Array(visN);
+            for (let k = 0; k < visN; k++) {
+                const i = displayedSpinIndices[k];
+                dMx[k] = simParams.initialMagnetization.Mx[i];
+                dMy[k] = simParams.initialMagnetization.My[i];
+                dMz[k] = simParams.initialMagnetization.Mz[i];
+            }
+            dispInitMag = { Mx: dMx, My: dMy, Mz: dMz };
+        }
         const dispSim = new BlochSimulator(
             { count: visN, x: subX, y: subY, z: subZ, T1: subT1, T2: subT2, PD: subPD, w: subW, isSoA: true },
             currentSimTime,
             dispDt,
             frame,
             scenario,
-            { ...simParams, recordHistory: true, precision: 'f32' }
+            { ...simParams, initialMagnetization: dispInitMag, recordHistory: true, precision: 'f32' }
         );
         const dispRes = dispSim.run();
         simResults.displayHistory = dispRes.spinHistory;

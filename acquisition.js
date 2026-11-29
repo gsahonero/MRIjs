@@ -16,6 +16,10 @@
         ? require('./bloch.js')
         : global.BlochSimulator;
 
+    const PrepMod = (typeof module !== 'undefined' && module.exports)
+        ? require('./preparation.js')
+        : global.MRIPreparation;
+
     function isPowerOf2(n) {
         return n > 0 && (n & (n - 1)) === 0;
     }
@@ -279,11 +283,14 @@
             const wArr = new Float64Array(M);
             let totalPD = 0.0;
 
+            const usePrep = Boolean(opts.preparation && opts.preparation.type && opts.preparation.type !== 'none' && PrepMod);
             for (let i = 0; i < M; i++) {
                 const t1 = Math.max(1, isSoA ? spins.T1[i] : Number(spinList[i].T1 || 800));
                 const pd = isSoA ? spins.PD[i] : Number(spinList[i].PD !== undefined ? spinList[i].PD : 1.0);
                 const E1 = Math.exp(-TR / t1);
-                if (scenario === 'GRE') {
+                if (usePrep) {
+                    ssScale[i] = 1.0;
+                } else if (scenario === 'GRE') {
                     const denom = 1.0 - E1 * Math.cos(flipRad);
                     ssScale[i] = denom > 1e-6 ? ((1.0 - E1) / denom) : 1.0;
                 } else {
@@ -310,6 +317,19 @@
                 w: wArr,
                 isSoA: true
             };
+
+            let preparedInitMag = null;
+            if (usePrep) {
+                preparedInitMag = PrepMod.prepare(soaSpins, opts.preparation, {
+                    scenario,
+                    flipAngle: flipAngleDeg,
+                    TE,
+                    TR,
+                    rfDurationMs: rfDurMs,
+                    frameType: 'rotating',
+                    precision: 'f64'
+                }).initialMagnetization;
+            }
 
             const rfCenterS = 0.5 * rfDurS;
             const teS = TE * 0.001;
@@ -343,6 +363,7 @@
                     rfDurationMs: rfDurMs,
                     TE,
                     TR,
+                    initialMagnetization: preparedInitMag || undefined,
                     recordHistory: false,
                     returnRawSums: true,
                     adaptive: true,
