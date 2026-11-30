@@ -49,7 +49,7 @@
             title: 'Polarización y Relajación T₁',
             playback: { enabled: true, speeds: [0.1, 0.25, 0.5, 1, 2], defaultSpeed: 0.5 },
             controls: [
-                { key: 'B0', type: 'slider', label: 'B₀', min: 0.5, max: 7.0, step: 0.5, value: 1.5, unit: 'T' },
+                { key: 'B0', type: 'slider', label: 'B₀', min: 0.05, max: 7.0, step: 0.05, value: 1.5, unit: 'T' },
                 {
                     key: 'tissue', type: 'select', label: 'Tejido destacado', value: 'gray',
                     options: [
@@ -61,8 +61,8 @@
                 }
             ],
             views: [
-                { id: 't1_curve', type: 'plot_line', title: 'Recuperación longitudinal Mz(t)' },
-                { id: 'bar_pol', type: 'plot_bar', title: 'Polarización instantánea (%)' }
+                { id: 't1_curve', type: 'plot_line', title: 'Recuperación longitudinal Mz(t) / M₀(7 T)' },
+                { id: 'iso_z', type: 'plot_isochromats', title: 'Isocroma y vector Mz(t)' }
             ]
         },
         {
@@ -74,9 +74,18 @@
                 {
                     key: 'distType', type: 'select', label: 'Distribución Δω', value: 'lorentzian',
                     options: [
-                        { value: 'constant', label: 'Constante (Δω=0, sin T₂*)' },
+                        { value: 'constant', label: 'Constante (ΔB₀ = 0, Δω = 0)' },
                         { value: 'gaussian', label: 'Gaussiana' },
                         { value: 'lorentzian', label: 'Lorentziana (T₂* clásico)' }
+                    ]
+                },
+                {
+                    key: 'tissue', type: 'select', label: 'Especie / Tejido', value: 'gray',
+                    options: [
+                        { value: 'water', label: 'Agua / LCR' },
+                        { value: 'gray', label: 'Sustancia Gris' },
+                        { value: 'white', label: 'Sustancia Blanca' },
+                        { value: 'fat', label: 'Grasa' }
                     ]
                 },
                 { key: 'spreadHz', type: 'slider', label: 'Dispersión ΔB₀', min: 5, max: 45, step: 5, value: 20, unit: 'Hz' }
@@ -84,7 +93,7 @@
             views: [
                 { id: 'spectrum', type: 'plot_spectrum', title: 'Distribución de frecuencias', span: 2 },
                 { id: 'isochromats', type: 'plot_isochromats', title: 'Abanico de Isocromas' },
-                { id: 'decay', type: 'plot_signal', title: 'Decaimiento |Mxy(t)|' }
+                { id: 'decay', type: 'plot_line', title: 'Decaimiento T₂* vs. T₂ puro' }
             ]
         },
         {
@@ -191,11 +200,12 @@
                 { key: 'enableGx', type: 'checkbox', label: 'Habilitar Gx', value: true },
                 { key: 'enableGy', type: 'checkbox', label: 'Habilitar Gy', value: false },
                 { key: 'nonLinear', type: 'checkbox', label: 'Gradiente no lineal', value: false },
-                { key: 'gxAmp', type: 'slider', label: 'Amplitud G', min: 4, max: 20, step: 2, value: 12, unit: 'mT/m' }
+                { key: 'gxAmp', type: 'slider', label: 'Amplitud Gx', min: 2, max: 20, step: 2, value: 12, unit: 'mT/m' },
+                { key: 'gyAmp', type: 'slider', label: 'Amplitud Gy', min: 2, max: 20, step: 2, value: 8, unit: 'mT/m' }
             ],
             views: [
                 { id: 'grid2d', type: 'plot_isochromats_2d', title: 'Cuerpo 2D de Isocromas (Fase + Δf)' },
-                { id: 'profile', type: 'plot_line', title: 'Perfil espacial Δf(x)' }
+                { id: 'profile', type: 'plot_line', title: 'Perfil espacial Δf(x) y Δf(y)' }
             ]
         },
         {
@@ -209,7 +219,7 @@
                 { key: 'inhomogHz', type: 'slider', label: 'Inhomogeneidad ΔB₀', min: 0, max: 45, step: 5, value: 25, unit: 'Hz' }
             ],
             views: [
-                { id: 'seq', type: 'plot_seq', title: 'Diagrama de secuencia (Koma-style)', span: 2 },
+                { id: 'seq', type: 'plot_seq', title: 'Diagrama de secuencia', span: 2 },
                 { id: 'isochromats', type: 'plot_isochromats', title: 'Isocromas (desfase/refase)' },
                 { id: 'signal', type: 'plot_signal', title: 'Señal y Eco' }
             ]
@@ -226,7 +236,7 @@
                 { key: 'inhomogHz', type: 'slider', label: 'ΔB₀', min: 0, max: 45, step: 5, value: 25, unit: 'Hz' }
             ],
             views: [
-                { id: 'seq', type: 'plot_seq', title: 'Diagrama de secuencia (Koma-style)', span: 2 },
+                { id: 'seq', type: 'plot_seq', title: 'Diagrama de secuencia', span: 2 },
                 { id: 'isochromats', type: 'plot_isochromats', title: 'Isocromas (refase 180°)' },
                 { id: 'signal', type: 'plot_signal', title: 'Señal y Eco' }
             ]
@@ -237,11 +247,12 @@
             title: 'Contraste por TE, TR y TI',
             controls: [
                 { key: 'TE', type: 'slider', label: 'TE', min: 10, max: 140, step: 10, value: 80, unit: 'ms' },
-                { key: 'TR', type: 'slider', label: 'TR', min: 300, max: 4000, step: 100, value: 2500, unit: 'ms' },
+                { key: 'TR', type: 'slider', label: 'TR', min: 300, max: 9000, step: 100, value: 2500, unit: 'ms' },
                 { key: 'TI', type: 'slider', label: 'TI (0 = sin IR)', min: 0, max: 2500, step: 100, value: 0, unit: 'ms' }
             ],
             views: [
-                { id: 'contrast', type: 'plot_bar', title: 'Señal relativa por tejido (SE vs GRE)', span: 2 }
+                { id: 'contrast', type: 'plot_bar', title: 'Señal relativa por tejido (SE vs GRE)' },
+                { id: 'phantom', type: 'plot_image', title: 'Fantoma cerebral simulado (SE)' }
             ]
         },
 
@@ -281,24 +292,55 @@
         {
             id: 'w-kspace-traj',
             engine: 'kspace-trajectory',
-            title: 'Trayectoria Cartesiana en Espacio k',
+            title: 'Trayectorias en el Espacio k (Cartesiana, Radial, Espiral)',
             playback: { enabled: true, speeds: [0.1, 0.25, 0.5, 1, 2], defaultSpeed: 0.5 },
-            controls: [],
+            controls: [
+                {
+                    key: 'trajectory', type: 'select', label: 'Trayectoria', value: 'cartesian',
+                    options: [
+                        { value: 'cartesian', label: 'Cartesiana (línea por línea)' },
+                        { value: 'epi', label: 'EPI (zigzag en un disparo)' },
+                        { value: 'radial', label: 'Radial (proyecciones por el centro)' },
+                        { value: 'spiral', label: 'Espiral (centro → periferia)' }
+                    ]
+                }
+            ],
             views: [
-                { id: 'kspace', type: 'plot_kspace', title: 'Llenado línea por línea' },
-                { id: 'recon', type: 'plot_image', title: 'Fantoma 2D objetivo' }
+                { id: 'kspace', type: 'plot_kspace', title: 'Espacio k recorrido' },
+                { id: 'recon', type: 'plot_image', title: 'Reconstrucción progresiva (IFFT)' }
             ]
         },
         {
             id: 'w-parallel-sense',
             engine: 'parallel-sense',
-            title: 'Submuestreo y Reconstrucción vía SENSE',
+            title: 'Submuestreo y Reconstrucción vía SENSE (4 bobinas)',
             controls: [
-                { key: 'acceleration', type: 'slider', label: 'Factor aceleración R', min: 1, max: 3, step: 1, value: 2, unit: '×' },
+                {
+                    key: 'acceleration', type: 'select', label: 'Factor aceleración R', value: 2,
+                    options: [
+                        { value: 1, label: '1× (sin aceleración)' },
+                        { value: 2, label: '2×' },
+                        { value: 3, label: '3×' },
+                        { value: 4, label: '4× (límite 4 bobinas)' },
+                        { value: 8, label: '8× (subdeterminado)' },
+                        { value: 16, label: '16×' },
+                        { value: 32, label: '32×' }
+                    ]
+                },
+                {
+                    key: 'coilIndex', type: 'select', label: 'Máscara de sensibilidad', value: 'all',
+                    options: [
+                        { value: 'all', label: 'Combinada (4 esquinas)' },
+                        { value: '0', label: 'Solo Bobina 1 (Sup-Izq)' },
+                        { value: '1', label: 'Solo Bobina 2 (Sup-Der)' },
+                        { value: '2', label: 'Solo Bobina 3 (Inf-Izq)' },
+                        { value: '3', label: 'Solo Bobina 4 (Inf-Der)' }
+                    ]
+                },
                 { key: 'enableSense', type: 'checkbox', label: 'Habilitar reconstrucción SENSE', value: false }
             ],
             views: [
-                { id: 'coil_map', type: 'plot_image', title: 'Sensibilidad Bobina 1 (de 4)' },
+                { id: 'coil_map', type: 'plot_image', title: 'Mapa de sensibilidad (4 esquinas)' },
                 { id: 'recon', type: 'plot_image', title: 'Imagen reconstruida' }
             ]
         },
@@ -332,7 +374,8 @@
                         { value: '32', label: '32 × 32' },
                         { value: '64', label: '64 × 64' }
                     ]
-                }
+                },
+                { key: 'zeroPad', type: 'checkbox', label: 'Zero-padding en espacio k (→ 64×64)', value: false }
             ],
             views: [
                 { id: 'img2d', type: 'plot_image', title: 'Imagen 2D reconstruida' },
@@ -345,10 +388,11 @@
             title: 'Artefacto de Movimiento en Dirección de Fase',
             controls: [
                 { key: 'mode', type: 'select', label: 'Modo', value: 'motion', options: [{ value: 'motion', label: 'Movimiento' }] },
-                { key: 'motionAmp', type: 'slider', label: 'Amplitud de movimiento', min: 0, max: 6, step: 0.5, value: 3.0, unit: 'px' }
+                { key: 'motionAmp', type: 'slider', label: 'Amplitud de movimiento', min: 0, max: 6, step: 0.5, value: 3.0, unit: 'px' },
+                { key: 'motionComp', type: 'checkbox', label: 'Compensación por movimiento (software)', value: false }
             ],
             views: [
-                { id: 'img', type: 'plot_image', title: 'Imagen con fantasmas (ghosting)', span: 2 }
+                { id: 'img', type: 'plot_image', title: 'Imagen reconstruida (dirección de fase)', span: 2 }
             ]
         },
         {
@@ -361,8 +405,8 @@
                 { key: 'B0', type: 'slider', label: 'Campo B₀', min: 0.5, max: 3.0, step: 0.5, value: 1.5, unit: 'T' }
             ],
             views: [
-                { id: 'vectors', type: 'plot_isochromats', title: 'Vectores Agua vs Grasa' },
-                { id: 'beat', type: 'plot_signal', title: 'Batido In-Phase / Out-of-Phase' }
+                { id: 'vectors', type: 'plot_isochromats', title: 'Vectores: Agua vs. Grasa' },
+                { id: 'beat', type: 'plot_signal', title: 'Interferencia En Fase / Oposición' }
             ]
         },
         {

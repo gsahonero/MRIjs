@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -47,45 +47,74 @@
         <a class="topbar-btn" href="index.html" target="_blank">Simulador 3D MRIjs ↗</a>
         <a class="topbar-btn" href="notebooks/index.html" target="_blank">Notebooks ↗</a>
     </div>
+    <div class="workshop-clock" id="workshopClock" aria-label="Hora actual"></div>
+    <button type="button" class="back-to-lab-btn" id="workshopBackToLab">↩ Volver a Experimentación</button>
 
     <div class="reveal">
         <div class="slides">
 
-            <!-- 1.1 Portada (Estilo página 1 del PDF) -->
+            <!-- 1.1 Portada -->
             <section class="cover-slide">
-                <div class="cover-affils">
-                    <div class="affil-item"><strong>ihealth</strong> Millennium Institute for Intelligent Healthcare Engineering</div>
-                    <div class="affil-item"><strong>UC | Chile</strong> Centro de Imágenes Biomédicas</div>
-                    <div class="affil-item"><strong>iibm</strong> Instituto de Ingeniería Biológica y Médica</div>
-                </div>
-                <div class="cover-main">
-                    <h1>Física de la resonancia magnética:<br>del momento magnético a la reconstrucción de imágenes</h1>
-                </div>
-                <div class="cover-author">
-                    <strong>Guillermo Sahonero Alvarez</strong><br>
-                    gsahonero [at] uc.cl · gsahonero.github.io
+                <div class="cover-layout">
+                    <div class="cover-left">
+                        <div class="cover-logos">
+                            <img src="workshop/assets/logo-ihealth.png" alt="ihealth — Millennium Institute for Intelligent Healthcare Engineering">
+                            <span class="logo-sep" aria-hidden="true"></span>
+                            <img src="workshop/assets/logo-uc-cib.jpg" alt="UC Chile — Centro de Imágenes Biomédicas">
+                            <span class="logo-sep" aria-hidden="true"></span>
+                            <img src="workshop/assets/logo-iibm.jpg" alt="iibm — Instituto de Ingeniería Biológica y Médica">
+                        </div>
+                        <div class="cover-main">
+                            <h1>Física de la resonancia magnética:<br>del momento magnético a la reconstrucción de imágenes</h1>
+                        </div>
+                        <div class="cover-author">
+                            <strong>Guillermo Sahonero Alvarez</strong><br>
+                            gsahonero [at] uc.cl · gsahonero.github.io
+                        </div>
+                    </div>
+                    <div class="cover-right" aria-label="Campus San Joaquín UC Chile">
+                        <div class="cover-collage">
+                            <figure class="cover-photo cp-1">
+                                <img src="workshop/assets/campus-uc-monumento.jpg" alt="Campus San Joaquín UC — Monumento y plaza central">
+                            </figure>
+                            <figure class="cover-photo cp-2">
+                                <img src="workshop/assets/campus-uc-edificio.jpg" alt="Campus San Joaquín UC — Edificio académico">
+                            </figure>
+                            <figure class="cover-photo cp-3">
+                                <img src="workshop/assets/campus-uc-jardines.jpg" alt="Campus San Joaquín UC — Áreas verdes">
+                            </figure>
+                        </div>
+                        <div class="cover-campus-tag">Campus San Joaquín · UC Chile</div>
+                    </div>
                 </div>
             </section>
 
-            <!-- 1.2 Presentación personal (Estilo página 2 del PDF) -->
+            <!-- 1.2 Presentación personal -->
             <section>
                 <div class="slide-banner">
                     <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> Centro de Imágenes Biomédicas | <strong>iibm</strong></div>
-                    <h2 class="slide-title">¿Quién está frente a ustedes hoy?</h2>
+                    <h2 class="slide-title">¿Quién soy?</h2>
                 </div>
-                <div class="slide-body">
-                    <div>
-                        <p style="font-size:0.52em;margin:0 0 10px 0;">Guillermo Sahonero Alvarez — <code>gsahonero [at] uc.cl</code> · <code>gsahonero.github.io</code></p>
-                        <div class="facets-clean">
-                            <div class="facet-box"><strong>A researcher</strong>Imágenes biomédicas, simulación numérica y optimización en MRI.</div>
-                            <div class="facet-box"><strong>An entrepreneur</strong>Transferencia tecnológica desde el laboratorio.</div>
-                            <div class="facet-box"><strong>A bit of a graphics designer & video editor</strong>Visualización científica y comunicación visual.</div>
-                            <div class="facet-box"><strong>A bit of a musician</strong>Armónicos, frecuencias y Fourier fuera de la física.</div>
-                            <div class="facet-box"><strong>A reasonable brother and son</strong>Raíces en Bolivia y formación en Ingeniería Mecatrónica.</div>
-                            <div class="facet-box"><strong>A ton of a father and husband</strong>Lo más importante fuera de las ecuaciones.</div>
+                <div class="slide-body identity-stage">
+                    <div class="identity-header">
+                        <span class="identity-name">Guillermo Sahonero Alvarez</span>
+                        <span class="identity-links"><code>gsahonero [at] uc.cl</code> · <code>gsahonero.github.io</code></span>
+                    </div>
+                    <div class="identity-main">
+                        <div class="identity-flow">
+                            <span class="identity-item id-hero">Investigador</span>
+                            <span class="identity-item id-accent">Emprendedor</span>
+                            <span class="identity-item id-wide">Un poco diseñador gráfico &amp; editor de video</span>
+                            <span class="identity-item id-rhythm">Un poco músico</span>
+                            <span class="identity-item id-origin">&amp; boliviano</span>
+                        </div>
+                        <div class="identity-photos" aria-label="Fotografías personales">
+                            <figure class="id-photo p1"><img src="workshop/assets/personal-flores.jpg" alt="Detalle botánico"></figure>
+                            <figure class="id-photo p2"><img src="workshop/assets/personal-calle.png" alt="Calle arbolada en blanco y negro"></figure>
+                            <figure class="id-photo p3"><img src="workshop/assets/personal-koi.png" alt="Estanque con peces koi"></figure>
+                            <figure class="id-photo p4"><img src="workshop/assets/personal-lluvia.jpg" alt="Ondas de lluvia sobre hoja"></figure>
                         </div>
                     </div>
-                    <div class="citation-foot">Bloque 1 · Introducción (20 min exposición + 10 min experimentación)</div>
                 </div>
             </section>
 
@@ -106,12 +135,58 @@
                             </ul>
                             <div class="citation-foot">Lauterbur, <em>Nature</em> 242:190 (1973); Mansfield, <em>J. Phys. C</em> 10:L55 (1977); Haacke et al. (1999).</div>
                         </div>
-                        <div class="col-widget" style="justify-content:center;padding:18px;gap:14px;">
-                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:0.46em;">
-                                <div style="border:1.5px solid #1b2152;padding:10px;"><strong>T₁-ponderado</strong><br>Grasa brillante, LCR oscuro. Anatomía cortical.</div>
-                                <div style="border:1.5px solid #1b2152;padding:10px;"><strong>T₂-ponderado</strong><br>LCR y edema brillantes. Sensible a patología.</div>
-                                <div style="border:1.5px solid #4472c4;padding:10px;"><strong>FLAIR</strong><br>Anula el LCR para revelar lesiones periventriculares.</div>
-                                <div style="border:1.5px solid #4472c4;padding:10px;"><strong>Angiografía (MRA)</strong><br>Visualiza flujo sanguíneo sin contraste yodado.</div>
+                        <div class="col-widget mri-showcase-col">
+                            <div class="mri-view-toggle" role="tablist" aria-label="Modo de visualización">
+                                <button type="button" class="mri-toggle-btn is-active" data-mri-view="real" aria-selected="true">Imágenes reales</button>
+                                <button type="button" class="mri-toggle-btn" data-mri-view="contrast" aria-selected="false">Comparativa de contrastes</button>
+                            </div>
+                            <div class="mri-view-panel is-active" data-mri-panel="real">
+                                <div class="mri-real-grid">
+                                    <figure class="mri-real-card">
+                                        <img src="workshop/assets/mri-coronado-2025.png" alt="MRI cerebral axial — Coronado et al. (2025)">
+                                    </figure>
+                                    <figure class="mri-real-card">
+                                        <img src="workshop/assets/mri-bravo-kunz-2025.png" alt="MRI cerebral sagital — Bravo-Kunz et al. (2025)">
+                                    </figure>
+                                    <figure class="mri-real-card">
+                                        <img src="workshop/assets/mri-castillo-passi-2024.png" alt="MRI cardíaca — Castillo-Passi et al. (2024)">
+                                    </figure>
+                                    <figure class="mri-real-card mri-real-wide">
+                                        <img src="workshop/assets/mri-guallart-naval-2022.png" alt="MRI musculoesquelética — Guallart-Naval et al. (2022)">
+                                    </figure>
+                                </div>
+                            </div>
+                            <div class="mri-view-panel" data-mri-panel="contrast">
+                                <div class="contrast-compare">
+                                    <div class="contrast-row">
+                                        <div class="contrast-head"><strong>T₁-ponderado</strong><span>Anatomía cortical</span></div>
+                                        <div class="contrast-bars">
+                                            <div class="cbar"><label>Grasa</label><div class="track"><i style="width:92%;background:#1b2152;"></i></div><span>Brillante</span></div>
+                                            <div class="cbar"><label>LCR</label><div class="track"><i style="width:18%;background:#94a3b8;"></i></div><span>Oscuro</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="contrast-row">
+                                        <div class="contrast-head"><strong>T₂-ponderado</strong><span>Sensible a patología</span></div>
+                                        <div class="contrast-bars">
+                                            <div class="cbar"><label>LCR / Edema</label><div class="track"><i style="width:95%;background:#2563eb;"></i></div><span>Brillante</span></div>
+                                            <div class="cbar"><label>Parénquima</label><div class="track"><i style="width:52%;background:#64748b;"></i></div><span>Intermedio</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="contrast-row">
+                                        <div class="contrast-head"><strong>FLAIR</strong><span>Lesiones periventriculares</span></div>
+                                        <div class="contrast-bars">
+                                            <div class="cbar"><label>Edema</label><div class="track"><i style="width:88%;background:#0284c7;"></i></div><span>Brillante</span></div>
+                                            <div class="cbar"><label>LCR</label><div class="track"><i style="width:8%;background:#cbd5e1;"></i></div><span>Anulado</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="contrast-row">
+                                        <div class="contrast-head"><strong>Angiografía (MRA)</strong><span>Sin contraste yodado</span></div>
+                                        <div class="contrast-bars">
+                                            <div class="cbar"><label>Flujo sanguíneo</label><div class="track"><i style="width:94%;background:#0ea5e9;"></i></div><span>Hiperintenso</span></div>
+                                            <div class="cbar"><label>Fondo estático</label><div class="track"><i style="width:16%;background:#94a3b8;"></i></div><span>Suprimido</span></div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -128,15 +203,61 @@
                     <div class="two-col">
                         <div class="col-content">
                             <ul>
-                                <li>Los núcleos con número impar de nucleones poseen momento magnético de spin $\vec{\mu} = \gamma \vec{I}$.</li>
-                                <li>Cada isótopo precesa a una frecuencia propia: $\omega_0 = \gamma B_0$.</li>
-                                <li><strong>¹H</strong> domina por abundancia biológica (agua y grasa) y alto $\gamma = 42.58\text{ MHz/T}$.</li>
+                                <li>Los núcleos con número impar de nucleones (protones o neutrones) poseen momento magnético de spin $\vec{\mu} = \gamma \vec{I}$.</li>
+                                <li>Cada isótopo precesa a una frecuencia propia: $f_0 = \frac{\gamma}{2\pi} B_0$ ($\omega_0 = \gamma B_0$).</li>
+                                <li><strong>¹H</strong> domina por abundancia biológica (agua y grasa) y alto $\gamma/2\pi = 42.58\text{ MHz/T}$.</li>
                                 <li><strong>³¹P</strong>, <strong>²³Na</strong> y <strong>⁴³Ca</strong> permiten estudiar metabolismo, pero con señal órdenes de magnitud menor.</li>
                             </ul>
                             <div class="citation-foot">Bernstein, King & Zhou, <em>Handbook of MRI Pulse Sequences</em> (2004).</div>
                         </div>
                         <div class="col-widget">
                             <div class="mri-widget" data-widget-id="w-isotopes" style="height:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1.5 Momentos magnéticos, isocromas, fase y plano complejo -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">De momentos magnéticos a magnetización neta y señal compleja</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li><strong>$\vec{\mu}_i \to \vec{M}$:</strong> millones de momentos magnéticos en un vóxel se suman en una <strong>magnetización neta</strong> $\vec{M} = \sum \vec{\mu}_i$.</li>
+                                <li><strong>Isocromas y $\Delta\omega$:</strong> grupos de spines en un campo local $B_0 + \Delta B_0$ que precesan con desajuste $\Delta\omega = \gamma \Delta B_0$.</li>
+                                <li><strong>Magnetización ($M_z, M_{xy}$):</strong> $M_z$ apunta a lo largo de $B_0$; $M_{xy}$ gira en el plano transversal.</li>
+                                <li><strong>Fase y complejo:</strong> $\Delta\omega$ acumula fase $\phi(t) = \Delta\omega\,t$; en el plano transversal, $M_{xy} = M_x + i M_y = |M_{xy}|\,e^{i\phi}$ (real e imaginaria).</li>
+                            </ul>
+                            <div class="citation-foot">Bloch, <em>Phys. Rev.</em> 70:460 (1946); Haacke et al., Cap. 2–3 (1999).</div>
+                        </div>
+                        <div class="col-widget complex-stage">
+                            <div class="complex-controls">
+                                <label><span>Fase $\phi$: <strong id="cmPhaseVal">45°</strong></span>
+                                    <input type="range" id="cmPhaseSlider" min="0" max="360" value="45">
+                                </label>
+                                <label><span>Coherencia (isocromas): <strong id="cmCohVal">100%</strong></span>
+                                    <input type="range" id="cmCohSlider" min="20" max="100" value="100">
+                                </label>
+                            </div>
+                            <div class="complex-grid">
+                                <div class="complex-card">
+                                    <div class="complex-card-title">Isocromas $\vec{\mu}_i \to \vec{M}_{xy}$</div>
+                                    <svg id="cmIsoSvg" viewBox="0 0 220 200" aria-label="Suma vectorial de isocromas"></svg>
+                                </div>
+                                <div class="complex-card">
+                                    <div class="complex-card-title">Plano complejo ($M_x + iM_y$)</div>
+                                    <svg id="cmPlaneSvg" viewBox="0 0 220 200" aria-label="Plano complejo Real e Imaginario"></svg>
+                                </div>
+                            </div>
+                            <div class="complex-readout" id="cmReadout">
+                                <span>$|M_{xy}| = 1.00$</span>
+                                <span>$\text{Re}(M_x) = +0.71$</span>
+                                <span>$\text{Im}(M_y) = +0.71$</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -153,14 +274,30 @@
                         <div class="col-content">
                             <ul>
                                 <li><strong>Permanentes / Resistivos (0.2–0.5 T):</strong> abiertos y de menor costo, con menor señal.</li>
-                                <li><strong>Superconductores (1.5–7 T):</strong> bobinas de NbTi enfriadas con helio líquido (~4 K) sin resistencia eléctrica.</li>
-                                <li><strong>Bobinas shim:</strong> corrigen imperfecciones del imán para lograr homogeneidad de partes por millón.</li>
-                                <li><strong>Seguridad:</strong> el campo $B_0$ permanece activo 24/7; riesgo proyectil con materiales ferromagnéticos.</li>
+                                <li><strong>Superconductores (1.5–7 T):</strong> bobinas de <strong>NbTi</strong> (aleación niobio-titanio) enfriadas con helio líquido (~4 K) sin resistencia eléctrica.</li>
+                                <li><strong>Bobinas shim:</strong> corrigen imperfecciones del imán para lograr homogeneidad en <strong>ppm</strong> (partes por millón: variación $\le 1$ en $10^6$).</li>
+                                <li><strong>Costo y seguridad:</strong> regla práctica <strong>~1 M USD por 1 T</strong>; $B_0$ activo 24/7 con riesgo proyectil.</li>
                             </ul>
                             <div class="citation-foot">Lvovsky et al., <em>Supercond. Sci. Technol.</em> 26:093001 (2013).</div>
                         </div>
-                        <div class="col-widget">
-                            <div class="mri-widget" data-widget-id="w-b0-magnets" style="height:100%;"></div>
+                        <div class="col-widget mri-showcase-col">
+                            <div class="mri-view-toggle" role="tablist" aria-label="Vista de hardware B0">
+                                <button type="button" class="mri-toggle-btn is-active" data-mri-view="sim" aria-selected="true">Simulador B₀</button>
+                                <button type="button" class="mri-toggle-btn" data-mri-view="scanners" aria-selected="false">Escala de equipos</button>
+                            </div>
+                            <div class="mri-view-panel is-active" data-mri-panel="sim">
+                                <div class="mri-widget" data-widget-id="w-b0-magnets" style="height:100%;"></div>
+                            </div>
+                            <div class="mri-view-panel" data-mri-panel="scanners">
+                                <div class="b0-gallery-grid">
+                                    <figure class="b0-card"><img src="workshop/assets/b0-ultra-low.png" alt="Ultra-low field 6.5 mT y 50 mT"></figure>
+                                    <figure class="b0-card"><img src="workshop/assets/b0-low-055t.png" alt="Low field 0.55 T"></figure>
+                                    <figure class="b0-card"><img src="workshop/assets/b0-high-15t.png" alt="High field 1.5 T"></figure>
+                                    <figure class="b0-card"><img src="workshop/assets/b0-high-3t.png" alt="High field 3 T"></figure>
+                                    <figure class="b0-card"><img src="workshop/assets/b0-uhf-7t.png" alt="Ultra-high field 7 T"></figure>
+                                    <figure class="b0-card"><img src="workshop/assets/b0-117t.png" alt="11.7 T Iseult"></figure>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -177,9 +314,9 @@
                         <div class="col-content">
                             <ul>
                                 <li>Un ligero exceso térmico de spines se alinea con $B_0$, formando $M_z$.</li>
-                                <li>La recuperación hacia el equilibrio sigue $M_z(t) = M_0(1 - e^{-t/T_1})$.</li>
-                                <li>Cada tejido tiene su propio $T_1$: la grasa recupera rápido (~350 ms); el LCR lento (~3000 ms).</li>
-                                <li>$T_1$ aumenta con la intensidad de $B_0$.</li>
+                                <li>La recuperación sigue $M_z(t) = M_0(1 - e^{-t/T_1})$, donde <strong>$T_1$</strong> (relajación <em>spin-red</em>) es el tiempo para recuperar el <strong>~63%</strong> de $M_0$.</li>
+                                <li><strong>Polarización instantánea:</strong> fracción $M_z(t)/M_0(7\text{ T})$ (en %) comparada con un imán de $7\text{ T}$, ya que $M_0 \propto B_0$.</li>
+                                <li>Cada tejido tiene su $T_1$ (grasa ~350 ms; LCR ~3000 ms) y $T_1$ crece con $B_0$.</li>
                             </ul>
                             <div class="citation-foot">Bloch, <em>Phys. Rev.</em> 70:460 (1946); Bottomley et al., <em>Med. Phys.</em> 11:425 (1984).</div>
                         </div>
@@ -190,20 +327,19 @@
                 </div>
             </section>
 
-            <!-- 1.7 Distribuciones de frecuencia y T2* -->
+            <!-- 1.8 Distribuciones de frecuencia y T2* -->
             <section>
                 <div class="slide-banner">
                     <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
-                    <h2 class="slide-title">No todas las inhomogeneidades decaen igual: T₂* depende de Δω</h2>
+                    <h2 class="slide-title">La magnetización decae con el tiempo</h2>
                 </div>
                 <div class="slide-body">
                     <div class="two-col">
                         <div class="col-content">
                             <ul>
-                                <li>Un <strong>isocroma</strong> agrupa spines sometidos al mismo campo local.</li>
-                                <li><strong>Constante ($\Delta\omega = 0$):</strong> sin desfase entre isocromas, no existe decaimiento $T_2^*$.</li>
-                                <li><strong>Gaussiana:</strong> dispersión suave produce caída tipo campana $e^{-(t/\tau)^2}$.</li>
-                                <li><strong>Lorentziana:</strong> produce el decaimiento exponencial clásico $e^{-t/T_2^*}$.</li>
+                                <li>Las inhomogeneidades $\Delta B_0$ hacen que cada isocroma precese con distinto $\Delta\omega = \gamma\Delta B_0$ y pierda coherencia de fase (<strong>decaimiento $T_2^*$</strong>).</li>
+                                <li><strong>Constante ($\Delta B_0 = 0 \Rightarrow \Delta\omega = 0$):</strong> sin desfase adicional; la señal sigue el decaimiento exponencial puro $e^{-t/T_2}$.</li>
+                                <li><strong>Gaussiana vs. Lorentziana:</strong> la forma de $P(\Delta\omega)$ acelera la caída respecto a $T_2$ ($e^{-(t/\tau)^2}$ o exponencial $e^{-t/T_2^*}$).</li>
                             </ul>
                             <div class="citation-foot">Haacke et al., Cap. 8 (1999); Castillo-Passi et al., <em>MRM</em> (2023).</div>
                         </div>
@@ -225,8 +361,9 @@
                         <div class="col-content">
                             <ul>
                                 <li>$$\text{SNR} \propto B_0 \cdot (\Delta x \Delta y \Delta z) \cdot \sqrt{\frac{N_{\text{avg}}}{BW}}$$</li>
-                                <li>Reducir el tamaño de voxel mejora el detalle, pero degrada fuertemente el SNR.</li>
-                                <li>Promediar ($N_{\text{avg}}$) mejora el SNR como $\sqrt{N_{\text{avg}}}$ a costa de multiplicar el tiempo de escaneo.</li>
+                                <li><strong>Resolución ($\Delta x\Delta y\Delta z$):</strong> vóxeles más pequeños mejoran el detalle, pero reducen fuertemente el SNR.</li>
+                                <li><strong>Promedios ($N_{\text{avg}}$):</strong> mejoran el SNR como $\sqrt{N_{\text{avg}}}$ multiplicando el tiempo de escaneo.</li>
+                                <li><strong>Ancho de banda ($BW$):</strong> rango de frecuencias que escucha el receptor; subir $BW$ acelera la lectura pero deja entrar más ruido ($\text{SNR} \propto 1/\sqrt{BW}$).</li>
                             </ul>
                             <div class="citation-foot">Edelstein et al., <em>Magn. Reson. Med.</em> 3:604–618 (1986).</div>
                         </div>
@@ -242,19 +379,19 @@
                 <div class="slide-banner">
                     <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
                     <h2 class="slide-title">Experimentación 1 (10 minutos)</h2>
-                    <p class="slide-subtitle">Exploración guiada de B₀, distribuciones T₂* y SNR (3' + 3' + 4')</p>
+                    <p class="slide-subtitle">Exploración guiada de B₀, distribuciones T₂* y SNR</p>
                 </div>
                 <div class="lab-body">
                     <ol>
-                        <li><strong>(3 min)</strong> Ve a <a href="#/3">Isótopos</a> y <a href="#/4">Imanes B₀</a>: cambia $B_0$ entre <code>0.5 T</code>, <code>1.5 T</code> y <code>3.0 T</code>. Anota $f_0$ de $^1\text{H}$ y compara cuánto crece el SNR frente a la susceptibilidad.</li>
-                        <li><strong>(3 min)</strong> Ve a <a href="#/6">Isocromas y T₂*</a>: fija <code>Velocidad: 0.25×</code>, pulsa <code>▶ Play</code> y compara $|M_{xy}(t)|$ bajo <em>Constante</em>, <em>Gaussiana</em> y <em>Lorentziana</em>.</li>
-                        <li><strong>(4 min)</strong> Ve al <a href="#/7">Simulador de SNR</a>: reduce <code>Voxel</code> de <code>2.0 mm</code> a <code>1.0 mm</code> y sube <code>Promedios (NEX)</code> hasta recuperar la claridad en el perfil 1D. ¿Cuántas veces más tardaría el examen?</li>
+                        <li>Ve a <a href="#/3">Isótopos</a> y <a href="#/5">Imanes B₀</a>: cambia $B_0$ entre <code>0.5 T</code>, <code>1.5 T</code> y <code>3.0 T</code>. Anota $f_0$ de $^1\text{H}$ y compara cuánto crece el SNR frente a la susceptibilidad.</li>
+                        <li>Ve a <a href="#/7">Isocromas y T₂*</a>: fija <code>Velocidad: 0.25×</code>, pulsa <code>▶ Play</code> y compara $T_2^*$ frente a $T_2$ puro bajo <em>Constante</em>, <em>Gaussiana</em> y <em>Lorentziana</em>.</li>
+                        <li>Ve al <a href="#/8">Simulador de SNR</a>: reduce <code>Voxel</code> de <code>2.0 mm</code> a <code>1.0 mm</code> y sube <code>Promedios (NEX)</code> hasta recuperar la claridad en el perfil 1D. ¿Cuántas veces más tardaría el examen?</li>
                     </ol>
                     <details class="lab-solution">
                         <summary>Ver solución / resultados esperados</summary>
                         <ul>
                             <li><strong>1.</strong> $^1\text{H}$: $21.3\text{ MHz}$ (0.5 T), $63.9\text{ MHz}$ (1.5 T), $127.7\text{ MHz}$ (3.0 T). De 1.5 T a 3.0 T el SNR y la susceptibilidad se duplican ($2\times$).</li>
-                            <li><strong>2.</strong> <em>Constante</em> mantiene $|M_{xy}| = 100\%$ (sin $T_2^*$); <em>Gaussiana</em> cae suave al inicio; <em>Lorentziana</em> sigue decaimiento exponencial $e^{-t/T_2^*}$.</li>
+                            <li><strong>2.</strong> <em>Constante</em> ($\Delta B_0 = 0$) hace que $T_2^*$ coincida exactamente con la curva $T_2$ pura; <em>Gaussiana</em> cae suave al inicio; <em>Lorentziana</em> sigue decaimiento exponencial $e^{-t/T_2^*}$.</li>
                             <li><strong>3.</strong> Reducir el voxel a la mitad en 3D baja el SNR $8\times$; como $\text{SNR}\propto\sqrt{\text{NEX}}$, recuperar el mismo SNR exige $\text{NEX} = 64\times$ más tiempo.</li>
                         </ul>
                     </details>
@@ -274,12 +411,40 @@
                                 <li>Las bobinas de RF emiten un campo transversal $B_1$ oscilando a $\omega_{rf}$.</li>
                                 <li>Solo en resonancia ($\omega_{rf} \approx \omega_0$) el torque logra inclinar $\vec{M}$ hacia el plano transversal.</li>
                                 <li>El ángulo de inclinación cumple $\alpha = \gamma \int B_1(t)\,dt$.</li>
-                                <li>La fase eléctrica de $B_1$ ($0^\circ, 90^\circ, \dots$) define el eje de rotación en el marco rotatorio.</li>
+                                <li>La fase eléctrica de $B_1$ ($0^\circ, 90^\circ, \dots$) define el eje de rotación en el <strong>marco rotatorio</strong> (referencia que gira a $\omega_0$ para ver $B_1$ estacionario).</li>
                             </ul>
                             <div class="citation-foot">Bernstein et al., Cap. 2 (2004).</div>
                         </div>
-                        <div class="col-widget">
-                            <div class="mri-widget" data-widget-id="w-rf-nutation" style="height:100%;"></div>
+                        <div class="col-widget mri-showcase-col">
+                            <div class="mri-view-toggle" role="tablist" aria-label="Vista de pulso B1">
+                                <button type="button" class="mri-toggle-btn is-active" data-mri-view="rf-sim" aria-selected="true">Simulador B₁</button>
+                                <button type="button" class="mri-toggle-btn" data-mri-view="rf-3d" aria-selected="false">Vista 3D (Rotatorio vs. Lab)</button>
+                            </div>
+                            <div class="mri-view-panel is-active" data-mri-panel="rf-sim">
+                                <div class="mri-widget" data-widget-id="w-rf-nutation" style="height:100%;"></div>
+                            </div>
+                            <div class="mri-view-panel" data-mri-panel="rf-3d">
+                                <div class="rf3d-panel" id="rf3dPanel">
+                                    <div class="rf3d-controls">
+                                        <label>Marco:
+                                            <select id="rf3dFrame">
+                                                <option value="rotating">Rotatorio (ω₀)</option>
+                                                <option value="lab">Laboratorio</option>
+                                            </select>
+                                        </label>
+                                        <label>Fase B₁:
+                                            <select id="rf3dPhase">
+                                                <option value="0">0° (+x')</option>
+                                                <option value="90">90° (+y')</option>
+                                            </select>
+                                        </label>
+                                        <button type="button" class="rf3d-btn" id="rf3dPlay">▶ Play</button>
+                                        <button type="button" class="rf3d-btn rf3d-btn-sec" id="rf3dReset">↺ Reset</button>
+                                    </div>
+                                    <div class="rf3d-plot" id="rf3dPlot"></div>
+                                    <div class="rf3d-readout" id="rf3dReadout">Marco rotatorio · t = 0.0 ms</div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -295,7 +460,7 @@
                     <div class="two-col">
                         <div class="col-content">
                             <ul>
-                                <li>La componente transversal $M_{xy}$ precesando induce voltaje alterno en la bobina receptora: la señal <strong>FID</strong>.</li>
+                                <li>La componente transversal $M_{xy}$ girando actúa como un <strong>imán rotando frente a la bobina</strong> e induce un voltaje alterno (ley de Faraday): la señal <strong>FID</strong> (<em>Free Induction Decay</em>, caída libre de inducción).</li>
                                 <li>La detección en cuadratura separa parte real ($M_x$) e imaginaria ($M_y$).</li>
                                 <li>Las interacciones entre spines vecinos causan un decaimiento irreversible gobernado por <strong>$T_2$</strong> ($T_2 \le T_1$).</li>
                             </ul>
@@ -308,7 +473,46 @@
                 </div>
             </section>
 
-            <!-- 2.3 Bloch numérico -->
+            <!-- 2.3 Ecuación de Bloch (fenomenológica) -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">La ecuación de Bloch resume la dinámica macroscópica de $\vec{M}$</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <div class="bloch-eq-box">
+                                $$\frac{d\vec{M}}{dt} = \gamma\,\vec{M} \times \vec{B}_{\text{eff}} - \frac{M_x\hat{x} + M_y\hat{y}}{T_2} - \frac{(M_z - M_0)\hat{z}}{T_1}$$
+                            </div>
+                            <ul>
+                                <li><strong>Precesión y excitación:</strong> $\vec{B}_{\text{eff}}$ reúne $B_0$, las inhomogeneidades $\Delta B_0$ y el pulso $B_1$.</li>
+                                <li><strong>Relajación:</strong> $T_2$ gobierna el decaimiento de $M_{xy}$ y $T_1$ la recuperación de $M_z$ hacia $M_0$.</li>
+                                <li><strong>Modelo fenomenológico:</strong> la física subyacente es cuántica, pero simular $\sim 10^{23}$ spines (escala del <strong>número de Avogadro</strong>, $N_A \approx 6.02\times 10^{23}\text{ mol}^{-1}$) es intratable; agruparlos en isocromas clásicos captura el comportamiento neto.</li>
+                            </ul>
+                            <div class="citation-foot">Bloch, <em>Phys. Rev.</em> 70:460 (1946); Nishimura, <em>Principles of MRI</em> (2010).</div>
+                        </div>
+                        <div class="col-widget bloch-summary-col">
+                            <div class="bloch-term-card">
+                                <div class="bloch-term-tag">1. Rotación conservativa</div>
+                                <div class="bloch-term-math">$\gamma\,\vec{M} \times \vec{B}_{\text{eff}}$</div>
+                                <p>Precesión alrededor de $B_0 + \Delta B_0$ ($\omega_0, \Delta\omega$) e inclinación por el campo RF $B_1$.</p>
+                            </div>
+                            <div class="bloch-term-card">
+                                <div class="bloch-term-tag">2. Relajación transversal y longitudinal</div>
+                                <div class="bloch-term-math">$-\frac{M_{xy}}{T_2} \quad\text{y}\quad -\frac{M_z - M_0}{T_1}$</div>
+                                <p>Términos empíricos que describen el desfase spin-spin ($T_2$) y el retorno térmico spin-red ($T_1$).</p>
+                            </div>
+                            <div class="bloch-term-card bloch-term-quantum">
+                                <div class="bloch-term-tag">3. Escala cuántica vs. macroscópica</div>
+                                <p>$1\text{ cm}^3$ de tejido contiene $\sim 6.7\times 10^{22}$ protones $^{1}\text{H}$ (orden de Avogadro). La ecuación de Bloch reemplaza esa complejidad cuántica por un vector clásico por isocroma.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2.4 Bloch numérico -->
             <section>
                 <div class="slide-banner">
                     <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
@@ -318,9 +522,9 @@
                     <div class="two-col">
                         <div class="col-content">
                             <ul>
-                                <li><code>MRIjs</code> discretiza el tiempo en intervalos $\Delta t$ pequeños.</li>
-                                <li>En cada paso: <strong>(1)</strong> rota $\vec{M}$ alrededor del campo efectivo (fórmula de Rodrigues) y <strong>(2)</strong> aplica decaimiento exponencial $T_1$ y $T_2$.</li>
-                                <li>Pasos $\Delta t$ suficientemente pequeños convergen a la solución exacta sin resolver EDOs analíticamente.</li>
+                                <li>La ecuación de Bloch anterior <strong>no tiene solución analítica general</strong> sin suposiciones fuertes (como $B_1$ constante o sin relajación durante el pulso).</li>
+                                <li>En la práctica se resuelve numéricamente <strong>por isocroma</strong>, discretizando el tiempo en pasos $\Delta t$ pequeños (como hace <code>MRIjs</code>).</li>
+                                <li>En cada $\Delta t$: <strong>(1)</strong> rota cada isocroma alrededor de $\vec{B}_{\text{eff}}$ (fórmula de Rodrigues) y <strong>(2)</strong> aplica decaimiento exponencial $T_1$ y $T_2$.</li>
                             </ul>
                             <div class="citation-foot">Jaynes, <em>Phys. Rev.</em> 98:1099 (1955); <code>bloch.js</code> en MRIjs.</div>
                         </div>
@@ -331,19 +535,19 @@
                 </div>
             </section>
 
-            <!-- 2.4 Envolventes RF -->
+            <!-- 2.5 Envolventes RF -->
             <section>
                 <div class="slide-banner">
                     <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
-                    <h2 class="slide-title">La envolvente del pulso RF selecciona una rebanada del cuerpo</h2>
+                    <h2 class="slide-title">La envolvente del pulso RF selecciona un corte (slice) del cuerpo</h2>
                 </div>
                 <div class="slide-body">
                     <div class="two-col">
                         <div class="col-content">
                             <ul>
                                 <li>Un pulso rectangular (<em>Hard</em>) excita un espectro ancho con lóbulos laterales.</li>
-                                <li>Un pulso <strong>Sinc</strong> ($\sin(x)/x$) aplicado junto con un gradiente $G_z$ excita un perfil rectangular en frecuencia = <strong>un corte (slice)</strong>.</li>
-                                <li>La potencia acumulada de RF determina la tasa de absorción específica (SAR).</li>
+                                <li>Un pulso <strong>Sinc</strong> ($\sin(x)/x$) aplicado junto con un gradiente $G_z$ (que hace variar la frecuencia con la posición $z$) excita un perfil rectangular = <strong>un corte (slice)</strong>.</li>
+                                <li>El perfil real de corte resulta de simular la rotación de Bloch de spines inicialmente en $+z$ y medir $|M_{xy}|$.</li>
                             </ul>
                             <div class="citation-foot">Pauly et al., <em>IEEE TMI</em> 10:53–65 (1991).</div>
                         </div>
@@ -359,11 +563,11 @@
                 <div class="slide-banner">
                     <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
                     <h2 class="slide-title">Experimentación 2 (10 minutos)</h2>
-                    <p class="slide-subtitle">Fase de B₁, Flip Angle y decaimiento FID en MRIjs 3D (3' + 4' + 3')</p>
+                    <p class="slide-subtitle">Fase de B₁, Flip Angle y decaimiento FID en MRIjs 3D</p>
                 </div>
                 <div class="lab-body">
                     <ol>
-                        <li><strong>(3 min)</strong> Ve a <a href="#/9">Pulso B₁</a>: con <code>Desajuste = 0 Hz</code>, cambia <code>Fase de B₁</code> de <code>0°</code> a <code>90°</code> y observa el intercambio $M_x \leftrightarrow M_y$. Luego prueba <code>Desajuste = 250 Hz</code>.</li>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/10">Pulso B₁</a>: con <code>Desajuste = 0 Hz</code>, cambia <code>Fase de B₁</code> de <code>0°</code> a <code>90°</code> y observa el intercambio $M_x \leftrightarrow M_y$. Luego prueba <code>Desajuste = 250 Hz</code>.</li>
                         <li><strong>(4 min)</strong> Abre el <strong>Simulador 3D MRIjs</strong>: elige <code>Scenario: FID</code>, <code>Frame: Rotating</code>, <code>Flip Angle: 90°</code> y pulsa <code>Play</code> a <code>0.25×</code>. Repite con <code>Flip Angle: 180°</code> y compara $M_{xy}$ vs. $M_z$.</li>
                         <li><strong>(3 min)</strong> En el mismo <strong>Simulador 3D</strong>, edita un isocroma bajando <code>T2</code> de <code>80 ms</code> a <code>30 ms</code> y observa qué ocurre con la envolvente del FID.</li>
                     </ol>
@@ -390,8 +594,8 @@
                         <div class="col-content">
                             <ul>
                                 <li>Los gradientes lineales ($G_x, G_y, G_z$) suman una variación espacial: $\omega(\vec{r}) = \omega_0 + \gamma \vec{G}\cdot\vec{r}$.</li>
-                                <li>Las corrientes pulsadas en estas bobinas generan el ruido acústico característico por fuerza de Lorentz.</li>
-                                <li>Si el gradiente pierde linealidad en los bordes, las posiciones se codifican con distorsión geométrica.</li>
+                                <li>Así, la posición $\vec{r}$ queda codificada directamente en la <strong>frecuencia</strong> (y luego en la fase), base de la Transformada de Fourier.</li>
+                                <li>Las corrientes pulsadas en estas bobinas generan el ruido acústico por fuerza de Lorentz; si pierden linealidad, causan distorsión geométrica.</li>
                             </ul>
                             <div class="citation-foot">Lauterbur, <em>Nature</em> (1973); Mansfield & Grannell, <em>J. Phys. C</em> (1973).</div>
                         </div>
@@ -460,7 +664,7 @@
                             <ul>
                                 <li><strong>$TR$ corto + $TE$ corto:</strong> ponderación $T_1$.</li>
                                 <li><strong>$TR$ largo + $TE$ largo:</strong> ponderación $T_2$.</li>
-                                <li><strong>$TI \approx 2100\text{ ms}$:</strong> suprime LCR (FLAIR). <strong>$TI \approx 240\text{ ms}$:</strong> suprime grasa (STIR).</li>
+                                <li><strong>$TI \approx 2100\text{ ms}$:</strong> suprime LCR (<span class="math-var-tip" data-tip="FLAIR (Fluid-Attenuated Inversion Recovery): secuencia Inversion Recovery que anula la señal del líquido cefalorraquídeo (LCR) para resaltar lesiones periventriculares.">FLAIR</span>). <strong>$TI \approx 240\text{ ms}$:</strong> suprime grasa (<span class="math-var-tip" data-tip="STIR (Short Tau Inversion Recovery): secuencia Inversion Recovery con TI corto que anula la señal de la grasa para destacar edema o inflamación.">STIR</span>).</li>
                             </ul>
                             <div class="citation-foot">Bydder & Young, <em>J. Comput. Assist. Tomogr.</em> 9:659 (1985).</div>
                         </div>
@@ -476,21 +680,21 @@
                 <div class="slide-banner">
                     <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
                     <h2 class="slide-title">Experimentación 3 (10 minutos)</h2>
-                    <p class="slide-subtitle">Gradientes 2D, ecos GRE vs. SE en MRIjs y ajuste de contraste (3' + 4' + 3')</p>
+                    <p class="slide-subtitle">Gradientes 2D, ecos GRE vs. SE en MRIjs y ajuste de contraste</p>
                 </div>
                 <div class="lab-body">
                     <ol>
-                        <li><strong>(3 min)</strong> Ve a <a href="#/14">Gradientes 2D</a> (<code>Velocidad: 0.25×</code>): desmarca <code>Habilitar Gx</code>, marca <code>Habilitar Gy</code> y luego activa <code>Gradiente no lineal</code> para ver la distorsión en $\Delta f(x)$.</li>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/16">Gradientes 2D</a> (<code>Velocidad: 0.25×</code>): desmarca <code>Habilitar Gx</code>, marca <code>Habilitar Gy</code> y luego activa <code>Gradiente no lineal</code> para ver cómo cambia $\Delta f(y)$ y su distorsión.</li>
                         <li><strong>(4 min)</strong> Abre el <strong>Simulador 3D MRIjs</strong>: ejecuta <code>Scenario: GRE</code> con <code>TE = 60 ms</code> y luego cambia a <code>Scenario: SE</code> (<code>TE = 60 ms</code>). Compara la altura del eco en $t = TE$ (opcional: prueba un preset <code>Pulseq</code>).</li>
-                        <li><strong>(3 min)</strong> Ve a <a href="#/17">Contraste TE/TR/TI</a>: ajusta <code>TI</code> hasta dejar el <strong>Agua / LCR</strong> cerca de <code>0%</code> (efecto FLAIR) manteniendo señal en Sustancia Gris.</li>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/19">Contraste TE/TR/TI</a>: ajusta <code>TR</code> y <code>TI</code> hasta dejar el <strong>Agua / LCR</strong> cerca de <code>0%</code> (efecto FLAIR) manteniendo señal en Sustancia Gris.</li>
                     </ol>
                     <a class="lab-link" href="index.html" target="_blank">Abrir Simulador 3D MRIjs ↗</a>
                     <details class="lab-solution">
                         <summary>Ver solución / resultados esperados</summary>
                         <ul>
-                            <li><strong>1.</strong> Con solo <code>Gy</code> activo, el gradiente de frecuencias gira $90^\circ$ (vertical) y $\Delta f(x)$ queda plano en <code>0 Hz</code>; la no linealidad curva los extremos.</li>
+                            <li><strong>1.</strong> Con solo <code>Gy</code> activo, el gradiente gira $90^\circ$ (vertical): $\Delta f(x)$ queda en <code>0 Hz</code>, $\Delta f(y)$ muestra la pendiente lineal y la no linealidad curva sus extremos.</li>
                             <li><strong>2.</strong> En <code>TE = 60 ms</code>, <code>SE</code> produce un eco más alto que <code>GRE</code> porque el pulso de $180^\circ$ en <code>30 ms</code> refasa las inhomogeneidades $\Delta B_0$.</li>
-                            <li><strong>3.</strong> Con <code>TR ≥ 2500 ms</code> y <code>TI ≈ 2000–2100 ms</code> el Agua / LCR se anula cerca de <code>0%</code> (FLAIR) mientras la Sustancia Gris conserva señal.</li>
+                            <li><strong>3.</strong> Con <code>TR = 9000 ms</code> y <code>TI ≈ 1900–2000 ms</code> (FLAIR clínico), o <code>TR = 2500 ms</code> y <code>TI = 1000 ms</code>, el Agua / LCR se anula cerca de <code>0%</code> y los ventrículos se oscurecen en el fantoma mientras la Sustancia Gris conserva señal.</li>
                         </ul>
                     </details>
                 </div>
@@ -553,7 +757,8 @@
                         <div class="col-content">
                             <ul>
                                 <li>La coordenada instantánea sigue el área acumulada de los gradientes: $\vec{k}(t) = \frac{\gamma}{2\pi}\int_0^t \vec{G}(\tau)\,d\tau$.</li>
-                                <li>$G_y$ selecciona la fila ($k_y$) y $G_x$ barre la línea durante la ventana de adquisición (ADC).</li>
+                                <li><strong>Cartesiana / EPI:</strong> barre por filas ($G_y$ elige $k_y$, $G_x$ lee $k_x$); en <strong>EPI</strong>, todo el espacio $k$ se recorre en zigzag en un solo disparo (base de fMRI y difusión).</li>
+                                <li><strong>Radial y Espiral:</strong> muestrean el centro desde el inicio (alta robustez al movimiento y contraste rápido).</li>
                             </ul>
                             <div class="citation-foot">Kumar, Welti & Ernst, <em>J. Magn. Reson.</em> 18:69–83 (1975).</div>
                         </div>
@@ -574,9 +779,9 @@
                     <div class="two-col">
                         <div class="col-content">
                             <ul>
-                                <li>Los arreglos de múltiples bobinas receptoras tienen perfiles de sensibilidad espacial distintos.</li>
-                                <li>Submuestrear líneas de fase ($R=2\times, 3\times$) reduce el tiempo, pero produce <strong>aliasing</strong>.</li>
-                                <li><strong>SENSE</strong> usa los mapas de sensibilidad de cada bobina para resolver el sistema lineal y desplegar la imagen.</li>
+                                <li>Adquirir el espacio $k$ línea por línea hace que la MRI sea <strong>relativamente lenta</strong> (minutos), lo que motiva acelerar el escaneo.</li>
+                                <li>Submuestrear líneas de fase ($R=2\times \dots 32\times$) reduce el tiempo, pero produce <strong>aliasing</strong> (superposición o plegado de la imagen).</li>
+                                <li><strong>SENSE</strong> usa los mapas de sensibilidad de múltiples bobinas (aquí 4, una por esquina) para desplegar la imagen; está limitado por el número de bobinas y reduce el SNR como $1/(g\sqrt{R})$.</li>
                             </ul>
                             <div class="citation-foot">Pruessmann et al. (SENSE), <em>Magn. Reson. Med.</em> 42:952–962 (1999).</div>
                         </div>
@@ -592,13 +797,13 @@
                 <div class="slide-banner">
                     <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
                     <h2 class="slide-title">Experimentación 4 (10 minutos)</h2>
-                    <p class="slide-subtitle">Ondas de Fourier, centro vs. periferia del espacio k y SENSE (3' + 3' + 4')</p>
+                    <p class="slide-subtitle">Ondas de Fourier, centro vs. periferia del espacio k y SENSE</p>
                 </div>
                 <div class="lab-body">
                     <ol>
-                        <li><strong>(3 min)</strong> Ve a <a href="#/19">Fourier por ondas</a>: sube <code>Nº de frecuencias</code> de <code>1</code> a <code>25</code> y anota desde qué valor se distinguen los ventrículos en 2D.</li>
-                        <li><strong>(3 min)</strong> Ve a <a href="#/20">Espacio k</a>: alterna entre <code>Solo centro</code> y <code>Solo periferia</code> (radio <code>5 px</code>) y distingue dónde vive el contraste vs. los bordes.</li>
-                        <li><strong>(4 min)</strong> Ve a <a href="#/22">Parallel Imaging (SENSE)</a>: fija <code>R = 3×</code> con SENSE desmarcado para ver el <em>aliasing</em>, y luego marca <code>Habilitar reconstrucción SENSE</code>.</li>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/21">Fourier por ondas</a>: sube <code>Nº de frecuencias</code> de <code>1</code> a <code>25</code> y anota desde qué valor se distinguen los ventrículos en 2D.</li>
+                        <li><strong>(3 min)</strong> Ve a <a href="#/22">Espacio k</a>: alterna entre <code>Solo centro</code> y <code>Solo periferia</code> (radio <code>5 px</code>) y distingue dónde vive el contraste vs. los bordes.</li>
+                        <li><strong>(4 min)</strong> Ve a <a href="#/24">Parallel Imaging (SENSE)</a>: fija <code>R = 3×</code> con SENSE desmarcado para ver el <em>aliasing</em>, marca <code>Habilitar reconstrucción SENSE</code> y luego prueba <code>R = 8×</code> para ver el límite de 4 bobinas.</li>
                     </ol>
                     <details class="lab-solution">
                         <summary>Ver solución / resultados esperados</summary>
@@ -621,8 +826,9 @@
                     <div class="two-col">
                         <div class="col-content">
                             <ul>
-                                <li>Diferencias de susceptibilidad magnética inducen dipolos locales $\Delta B_0$.</li>
-                                <li>En <strong>GRE</strong>, esto acelera el desfase $T_2^*$ provocando vacíos de señal; <strong>SE</strong> mitiga gran parte de la pérdida mediante el pulso de $180^\circ$.</li>
+                                <li>La <strong>susceptibilidad magnética ($\chi$)</strong> mide cuánto se magnetiza un material dentro de $B_0$.</li>
+                                <li>Cambios bruscos de $\chi$ (aire en senos paranasales o implantes metálicos) actúan como un <strong>dipolo local</strong> (un pequeño imán con lóbulos positivos y negativos de $\Delta B_0$).</li>
+                                <li>Esto provoca <strong>distorsión geométrica</strong> y vacíos de señal por $T_2^*$ en <strong>GRE</strong>; <strong>SE</strong> mitiga la pérdida con el pulso de $180^\circ$.</li>
                             </ul>
                             <div class="citation-foot">Schenck, <em>Med. Phys.</em> 23:815–850 (1996).</div>
                         </div>
@@ -643,8 +849,9 @@
                     <div class="two-col">
                         <div class="col-content">
                             <ul>
-                                <li>Adquirir una matriz finita ($16^2, 32^2, 64^2$) recorta las altas frecuencias.</li>
-                                <li>Además de pixelación, genera oscilaciones espurias paralelas a los bordes: el <strong>artefacto de Gibbs</strong>, visible tanto en el perfil 1D como en la imagen 2D.</li>
+                                <li>Aunque el magnetismo es continuo, la MRI es <strong>inherentemente discreta</strong>: muestreamos una matriz finita ($16^2, 32^2, 64^2$) y no señales infinitas.</li>
+                                <li>Reducir la matriz recorta altas frecuencias en el espacio $k$, generando pixelación y oscilaciones paralelas a bordes abruptos: el <strong>artefacto de Gibbs</strong>.</li>
+                                <li>Hacer <em>zero-padding</em> en el espacio $k$ interpola la grilla (p. ej. a $64\times 64$), pero no elimina el anillo de Gibbs.</li>
                             </ul>
                             <div class="citation-foot">Constable & Henkelman, <em>Magn. Reson. Med.</em> 17:108 (1991).</div>
                         </div>
@@ -687,8 +894,9 @@
                     <div class="two-col">
                         <div class="col-content">
                             <ul>
-                                <li>El entorno químico de la grasa apantalla ligeramente el campo $B_0$ ($\Delta f \approx 223\text{ Hz}$ a $1.5\text{ T}$, $\approx 447\text{ Hz}$ a $3\text{ T}$).</li>
-                                <li>Su interferencia periódica produce ciclos <em>In-Phase / Out-of-Phase</em> aprovechados en clínica.</li>
+                                <li><strong>ppm (partes por millón):</strong> desplazamiento químico relativo independiente de $B_0$ ($\Delta f / f_0 = 3.5\times 10^{-6}$, es decir, $3.5\text{ Hz}$ por cada $\text{MHz}$ de $f_0$).</li>
+                                <li>En la grasa ($-\text{CH}_2-$), el entorno químico ejerce mayor <strong>apantallamiento</strong> sobre $^1\text{H}$ que en el agua ($-\text{OH}$), haciendo que la grasa precese más lento ($\Delta f \approx -223\text{ Hz}$ a $1.5\text{ T}$, $\approx -447\text{ Hz}$ a $3\text{ T}$).</li>
+                                <li>Al coexistir en un vóxel, ambos vectores se suman (<strong>en fase</strong>) o se restan (<strong>en oposición de fase</strong>) cada $\Delta t = 1/(2\Delta f)$ (técnica de Dixon).</li>
                             </ul>
                             <div class="citation-foot">Dixon, <em>Radiology</em> 153:189–194 (1984).</div>
                         </div>
@@ -721,24 +929,158 @@
                 </div>
             </section>
 
-            <!-- 5.6 Q&A (Estilo página 23 del PDF) -->
+            <!-- 5.6 Hardware B0 por dentro -->
             <section>
                 <div class="slide-banner">
                     <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
-                    <h2 class="slide-title">Preguntas y Respuestas (10 minutos)</h2>
+                    <h2 class="slide-title">El resonador por dentro: ingeniería del imán principal B₀</h2>
                 </div>
-                <div class="lab-body">
-                    <p style="font-size:0.65em;color:#1b2152;font-weight:600;margin-bottom:20px;">
-                        • Hacer preguntas es una habilidad, responderlas es otra.
-                    </p>
-                    <ol>
-                        <li><strong>Mecatrónica / Electrónica / Biomédica:</strong> ¿Qué parte de la cadena (imán, gradientes, RF, secuencias Pulseq, reconstrucción) te interesa explorar?</li>
-                        <li><strong>Herramientas abiertas:</strong> Puedes continuar simulando secuencias en <code>MRIjs</code> y revisando los cuadernos computacionales.</li>
-                    </ol>
-                    <div style="display:flex;gap:12px;margin-top:12px;">
-                        <a class="lab-link" href="index.html" target="_blank">Simulador 3D MRIjs ↗</a>
-                        <a class="lab-link" style="background:#4472c4;" href="notebooks/index.html" target="_blank">Notebooks ↗</a>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li><strong>Imanes permanentes / yugo de hierro:</strong> arquitecturas abiertas en C o H y arreglos Halbach portátiles.</li>
+                                <li><strong>Superconductores criogénicos:</strong> bobinas de NbTi sumergidas en helio líquido (~4 K) para alcanzar 1.5–7 T sin pérdidas óhmicas.</li>
+                                <li><strong>Nueva generación:</strong> imanes secos/bajo helio (0.55 T) y sistemas de ultra-bajo campo (50 mT) fabricados en laboratorio.</li>
+                            </ul>
+                            <div class="citation-foot">Haz clic en cualquier imagen para ampliarla.</div>
+                        </div>
+                        <div class="col-widget mri-showcase-col">
+                            <div class="b0-gallery-grid">
+                                <figure class="b0-card"><img src="workshop/assets/hw-b0-cryo.jpg" alt="Corte interno de imán superconductor con criostato de helio y bobinas NbTi"></figure>
+                                <figure class="b0-card"><img src="workshop/assets/hw-b0-yoke.png" alt="Arquitecturas de imán permanente en C y H con yugo de hierro"></figure>
+                                <figure class="b0-card"><img src="workshop/assets/hw-b0-open-ci.png" alt="Resonador abierto de imán permanente (Siemens Magnetom C!)"></figure>
+                                <figure class="b0-card"><img src="workshop/assets/hw-b0-freemax.png" alt="Siemens Free.Max 0.55 T de bajo helio"></figure>
+                                <figure class="b0-card"><img src="workshop/assets/hw-b0-halbach.jpg" alt="Imán portátil tipo Halbach impreso en 3D"></figure>
+                                <figure class="b0-card"><img src="workshop/assets/hw-b0-solenoid-lab.jpg" alt="Solenoide de 50 mT en laboratorio de bajo campo"></figure>
+                            </div>
+                        </div>
                     </div>
+                </div>
+            </section>
+
+            <!-- 5.7 Hardware B1 y Gradientes por dentro -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">El resonador por dentro: bobinas de gradiente y antenas RF (B₁)</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li><strong>Gradientes ($G_x, G_y, G_z$):</strong> geometrías Golay (silla de montar para $x, y$) y Maxwell (pares circulares para $z$) con blindaje de cobre.</li>
+                                <li><strong>Antenas RF ($B_1$):</strong> bobinas transmisoras/receptoras sintonizadas a $f_0$ (jaulas rígidas de cabeza y mantas multicanal flexibles).</li>
+                                <li><strong>Diseño a medida:</strong> cada rango de campo ($6.5\text{ mT}$, $72\text{ mT}$, $0.55\text{ T}$) exige optimizar geometría, inductancia y blindaje.</li>
+                            </ul>
+                            <div class="citation-foot">Folio & Ferreira, <em>IEEE T-RO</em> (2017); Shen et al., <em>Appl. Magn. Reson.</em> (2022).</div>
+                        </div>
+                        <div class="col-widget mri-showcase-col">
+                            <div class="hw-grid-4">
+                                <figure class="b0-card"><img src="workshop/assets/hw-grad-cyl.png" alt="Geometría 3D de bobinas Golay (x, y) y Maxwell (z)"></figure>
+                                <figure class="b0-card"><img src="workshop/assets/hw-b1-coils.png" alt="Antenas RF de cabeza y arreglos flexibles (0.55 T)"></figure>
+                                <figure class="b0-card"><img src="workshop/assets/hw-b1-72mt.png" alt="Antena RF y sintonización en escáner de 72 mT"></figure>
+                                <figure class="b0-card"><img src="workshop/assets/hw-grad-ulf.png" alt="Diseño y blindaje de bobinas de gradiente en ultra-bajo campo (6.5 mT)"></figure>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5.8 Oportunidades -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Oportunidades: colabora en investigación en Resonancia Magnética</h2>
+                </div>
+                <div class="slide-body opp-stage">
+                    <p class="opp-lead">Si te interesa explorar temas de hardware, simulación numérica, secuencias Pulseq o reconstrucción de imágenes, existen espacios abiertos para colaborar con nuestra red académica.</p>
+                    <div class="opp-partners">
+                        <div class="opp-card">
+                            <div class="opp-badge">Bolivia</div>
+                            <h3>UPB — Santa Cruz</h3>
+                            <p>Ingeniería, instrumentación y desarrollo tecnológico aplicado en bajo campo.</p>
+                        </div>
+                        <div class="opp-card">
+                            <div class="opp-badge">Chile</div>
+                            <h3>UC Chile (CIB · IIBM · iHealth)</h3>
+                            <p>Física de MRI, diseño de secuencias, reconstrucción avanzada y validación clínica.</p>
+                        </div>
+                        <div class="opp-card">
+                            <div class="opp-badge">Chile</div>
+                            <h3>UDLA</h3>
+                            <p>Colaboración interdisciplinaria en procesamiento de señales e ingeniería biomédica.</p>
+                        </div>
+                    </div>
+                    <div class="opp-cta">Contacto: <code>gsahonero [at] uc.cl</code> · <code>gsahonero.github.io</code></div>
+                </div>
+            </section>
+
+            <!-- 5.9 MRI Together -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">MRI Together: ciencia abierta y reproducible en resonancia magnética</h2>
+                </div>
+                <div class="slide-body">
+                    <div class="two-col">
+                        <div class="col-content">
+                            <ul>
+                                <li>Iniciativa global respaldada por la <strong>ESMRMB</strong> (<em>European Society for Magnetic Resonance in Medicine and Biology</em>), sociedad científica europea dedicada a la resonancia magnética en medicina y biología.</li>
+                                <li>Reúne charlas, paneles, pósteres y herramientas abiertas con investigadores de todo el mundo en formato virtual.</li>
+                                <li><strong>¡Súmate al streaming!</strong> Puedes seguir las sesiones y charlas en vivo a través de <strong>Twitch</strong>.</li>
+                            </ul>
+                            <div class="citation-foot">Sitio oficial: <a href="https://mritogether.esmrmb.org/" target="_blank">mritogether.esmrmb.org ↗</a></div>
+                        </div>
+                        <div class="col-widget mritog-card">
+                            <div class="mritog-logos">
+                                <img src="workshop/assets/mritogether-logo.png" alt="MRI Together logo">
+                                <img src="workshop/assets/esmrmb-logo.png" alt="ESMRMB logo">
+                            </div>
+                            <div class="mritog-badge">Global Online Workshop · ESMRMB</div>
+                            <div class="mritog-title">MRI Together</div>
+                            <p class="mritog-desc">Comunidad internacional de ciencia abierta, reproducibilidad y física de MRI.</p>
+                            <div class="mritog-actions">
+                                <a class="lab-link" href="https://mritogether.esmrmb.org/" target="_blank">mritogether.esmrmb.org ↗</a>
+                                <span class="mritog-stream">Streaming en vivo · Twitch</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5.10 Acknowledgements -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Acknowledgements</h2>
+                </div>
+                <div class="slide-body ack-stage">
+                    <div class="ack-box">
+                        <p class="ack-title">This work was funded and supported by:</p>
+                        <ul>
+                            <li>ANID - Millennium Science Initiative Program - <strong>ICN2021_004</strong></li>
+                            <li>ANID - Subdirección de Capital Humano / Doctorado Nacional / <strong>2022-21221523</strong> scholarship.</li>
+                            <li>PhD Program in Biological and Medical Engineering from the <strong>Pontificia Universidad Católica de Chile</strong> for the economic support.</li>
+                        </ul>
+                    </div>
+                    <div class="ack-logos-wrap">
+                        <img src="workshop/assets/ack-logos.png" alt="Pontificia Universidad Católica de Chile, Centro de Imágenes Biomédicas, ANID, Iniciativa Científica Milenio e IIBM">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5.11 Q&A -->
+            <section>
+                <div class="slide-banner">
+                    <div class="banner-affils"><strong>ihealth</strong> | <strong>UC | Chile</strong> | <strong>iibm</strong></div>
+                    <h2 class="slide-title">Preguntas y respuestas</h2>
+                </div>
+                <div class="slide-body qa-minimal">
+                    <blockquote class="qa-quote">
+                        “For the things we have to learn before we can do them, we learn by doing them.”
+                        <footer>— Aristóteles, <em>Ética a Nicómaco</em> (Libro II)</footer>
+                    </blockquote>
                 </div>
             </section>
 
@@ -769,6 +1111,291 @@
                 });
             }
 
+            function initClock() {
+                const clockEl = document.getElementById('workshopClock');
+                if (!clockEl) return;
+                const update = () => {
+                    const now = new Date();
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const mm = String(now.getMinutes()).padStart(2, '0');
+                    clockEl.textContent = `${hh}:${mm}`;
+                };
+                update();
+                setInterval(update, 1000);
+            }
+            initClock();
+
+            function initMriShowcaseToggle() {
+                document.querySelectorAll('.mri-showcase-col').forEach(col => {
+                    const buttons = col.querySelectorAll('.mri-toggle-btn');
+                    const panels = col.querySelectorAll('.mri-view-panel');
+                    buttons.forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const target = btn.getAttribute('data-mri-view');
+                            buttons.forEach(b => {
+                                const active = b === btn;
+                                b.classList.toggle('is-active', active);
+                                b.setAttribute('aria-selected', String(active));
+                            });
+                            panels.forEach(p => {
+                                p.classList.toggle('is-active', p.getAttribute('data-mri-panel') === target);
+                            });
+                            setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
+                        });
+                    });
+                });
+            }
+            initMriShowcaseToggle();
+
+            function initComplexMagnetizationDemo() {
+                const phaseSlider = document.getElementById('cmPhaseSlider');
+                const cohSlider = document.getElementById('cmCohSlider');
+                const phaseVal = document.getElementById('cmPhaseVal');
+                const cohVal = document.getElementById('cmCohVal');
+                const isoSvg = document.getElementById('cmIsoSvg');
+                const planeSvg = document.getElementById('cmPlaneSvg');
+                const readout = document.getElementById('cmReadout');
+                if (!phaseSlider || !cohSlider || !isoSvg || !planeSvg || !readout) return;
+
+                const offsets = [-1.0, -0.55, -0.2, 0.2, 0.55, 1.0];
+                const render = () => {
+                    const deg = Number(phaseSlider.value);
+                    const coh = Number(cohSlider.value) / 100;
+                    const rad = (deg * Math.PI) / 180;
+                    phaseVal.textContent = `${deg}°`;
+                    cohVal.textContent = `${Math.round(coh * 100)}%`;
+
+                    const spread = (1 - coh) * 1.45;
+                    const cx = 110, cy = 100, R = 68;
+                    let sumX = 0, sumY = 0;
+                    const isoArrows = offsets.map(o => {
+                        const a = rad + o * spread;
+                        const vx = Math.cos(a);
+                        const vy = Math.sin(a);
+                        sumX += vx;
+                        sumY += vy;
+                        const ex = cx + vx * R * 0.72;
+                        const ey = cy - vy * R * 0.72;
+                        return `<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="2.8" fill="#64748b"/>`;
+                    }).join('');
+
+                    const netX = sumX / offsets.length;
+                    const netY = sumY / offsets.length;
+                    const mag = Math.hypot(netX, netY);
+                    const netEx = cx + netX * R;
+                    const netEy = cy - netY * R;
+
+                    isoSvg.innerHTML = `
+                        <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4"/>
+                        <line x1="20" y1="${cy}" x2="200" y2="${cy}" stroke="#cbd5e1" stroke-width="1"/>
+                        <line x1="${cx}" y1="16" x2="${cx}" y2="184" stroke="#cbd5e1" stroke-width="1"/>
+                        ${isoArrows}
+                        <line x1="${cx}" y1="${cy}" x2="${netEx.toFixed(1)}" y2="${netEy.toFixed(1)}" stroke="#1b2152" stroke-width="4" stroke-linecap="round"/>
+                        <circle cx="${netEx.toFixed(1)}" cy="${netEy.toFixed(1)}" r="5" fill="#2563eb"/>
+                    `;
+
+                    const reX = cx + netX * R;
+                    const imY = cy - netY * R;
+                    planeSvg.innerHTML = `
+                        <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
+                        <line x1="20" y1="${cy}" x2="200" y2="${cy}" stroke="#94a3b8" stroke-width="1.2"/>
+                        <line x1="${cx}" y1="16" x2="${cx}" y2="184" stroke="#94a3b8" stroke-width="1.2"/>
+                        <text x="184" y="${cy - 6}" font-size="10" fill="#0284c7" font-weight="700">Re (Mx)</text>
+                        <text x="${cx + 6}" y="24" font-size="10" fill="#5fa346" font-weight="700">Im (My)</text>
+                        <line x1="${cx}" y1="${cy}" x2="${reX.toFixed(1)}" y2="${cy}" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${imY.toFixed(1)}" stroke="#5fa346" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="${reX.toFixed(1)}" y1="${cy}" x2="${reX.toFixed(1)}" y2="${imY.toFixed(1)}" stroke="#cbd5e1" stroke-dasharray="3 3" stroke-width="1.2"/>
+                        <line x1="${cx}" y1="${imY.toFixed(1)}" x2="${reX.toFixed(1)}" y2="${imY.toFixed(1)}" stroke="#cbd5e1" stroke-dasharray="3 3" stroke-width="1.2"/>
+                        <line x1="${cx}" y1="${cy}" x2="${reX.toFixed(1)}" y2="${imY.toFixed(1)}" stroke="#1b2152" stroke-width="3.5" stroke-linecap="round"/>
+                        <circle cx="${reX.toFixed(1)}" cy="${imY.toFixed(1)}" r="4.5" fill="#2563eb"/>
+                    `;
+
+                    const fmt = v => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+                    readout.innerHTML = `
+                        <span>|M<sub>xy</sub>| = <strong>${mag.toFixed(2)}</strong></span>
+                        <span style="color:#0284c7;">Re(M<sub>x</sub>) = <strong>${fmt(netX)}</strong></span>
+                        <span style="color:#5fa346;">Im(M<sub>y</sub>) = <strong>${fmt(netY)}</strong></span>
+                    `;
+                };
+
+                phaseSlider.addEventListener('input', render);
+                cohSlider.addEventListener('input', render);
+                render();
+            }
+            initComplexMagnetizationDemo();
+
+            function initRf3dPanel() {
+                const plotEl = document.getElementById('rf3dPlot');
+                const frameSel = document.getElementById('rf3dFrame');
+                const phaseSel = document.getElementById('rf3dPhase');
+                const playBtn = document.getElementById('rf3dPlay');
+                const resetBtn = document.getElementById('rf3dReset');
+                const readout = document.getElementById('rf3dReadout');
+                if (!plotEl || !frameSel || !phaseSel || !playBtn || !resetBtn) return;
+
+                // Allow 3D Plotly orbit/zoom without Reveal.js hijacking pointer/wheel events
+                ['pointerdown', 'mousedown', 'touchstart', 'wheel'].forEach(ev => {
+                    plotEl.addEventListener(ev, e => e.stopPropagation());
+                });
+
+                const offsets = [-0.36, -0.18, 0, 0.18, 0.36];
+                const eqAngles = Array.from({ length: 49 }, (_, i) => (i / 48) * 2 * Math.PI);
+                const eqX = eqAngles.map(a => Math.cos(a));
+                const eqY = eqAngles.map(a => Math.sin(a));
+                const eqZ = eqAngles.map(() => 0);
+
+                // Timeline p in [0, 4.0]:
+                // [0, 1.0] -> RF pulse B1 ON (tips M from +Z to target alpha = 90 deg)
+                // (1.0, 4.0] -> RF OFF: free precession + T2 transverse decay + T1 longitudinal recovery
+                const MAX_P = 4.0;
+                let progress = 1.0;
+                let playing = false;
+                let rafId = null;
+
+                const sampleAt = (p, frame, phaseDeg) => {
+                    const ph = (phaseDeg * Math.PI) / 180;
+                    const rfFrac = Math.min(1, p);
+                    const relaxFrac = Math.max(0, p - 1.0) / (MAX_P - 1.0); // 0..1 during relaxation
+                    const targetAlpha = Math.PI / 2; // 90 deg pulse
+                    const alpha = rfFrac * targetAlpha;
+                    const labAngle = frame === 'lab' ? p * 5.0 * Math.PI : 0;
+
+                    const t2Decay = Math.exp(-relaxFrac * 2.4);
+                    const t1Rec = 1 - Math.exp(-relaxFrac * 1.4);
+
+                    const isoTips = offsets.map(df => {
+                        const localAlpha = Math.min(Math.PI, Math.max(0, alpha * (1 + df * 0.12)));
+                        // After RF ends, transverse component dephases (spreads) and shrinks by T2, while Mz recovers toward +1 by T1
+                        const dephaseAngle = ph + df * (rfFrac * 0.4 + relaxFrac * 4.5);
+                        const transAmp = Math.sin(localAlpha) * t2Decay;
+                        const zBase = Math.cos(localAlpha);
+                        const zVal = zBase + (1 - zBase) * t1Rec;
+                        const rx = transAmp * Math.sin(dephaseAngle);
+                        const ry = -transAmp * Math.cos(dephaseAngle);
+                        const c = Math.cos(labAngle), s = Math.sin(labAngle);
+                        return {
+                            x: rx * c - ry * s,
+                            y: rx * s + ry * c,
+                            z: zVal
+                        };
+                    });
+
+                    const net = isoTips.reduce((acc, v) => ({ x: acc.x + v.x, y: acc.y + v.y, z: acc.z + v.z }), { x: 0, y: 0, z: 0 });
+                    net.x /= isoTips.length;
+                    net.y /= isoTips.length;
+                    net.z /= isoTips.length;
+
+                    const rfOn = p <= 1.0;
+                    const b1Angle = ph + labAngle;
+                    const b1 = rfOn ? { x: Math.cos(b1Angle) * 0.72, y: Math.sin(b1Angle) * 0.72, z: 0 } : { x: 0, y: 0, z: 0 };
+
+                    return { isoTips, net, b1, rfOn, alphaDeg: (alpha * 180) / Math.PI };
+                };
+
+                const computeState = (p, frame, phaseDeg) => {
+                    const cur = sampleAt(p, frame, phaseDeg);
+                    const trailN = 72;
+                    const trailX = [], trailY = [], trailZ = [];
+                    for (let i = 0; i <= trailN; i++) {
+                        const pi = (i / trailN) * p;
+                        const s = sampleAt(pi, frame, phaseDeg);
+                        trailX.push(s.net.x);
+                        trailY.push(s.net.y);
+                        trailZ.push(s.net.z);
+                    }
+                    return { ...cur, trailX, trailY, trailZ };
+                };
+
+                const draw = () => {
+                    if (!window.Plotly) return;
+                    const panel = plotEl.closest('.mri-view-panel');
+                    if (panel && !panel.classList.contains('is-active')) return;
+
+                    const frame = frameSel.value;
+                    const phaseDeg = Number(phaseSel.value);
+                    const st = computeState(progress, frame, phaseDeg);
+
+                    const segX = [], segY = [], segZ = [];
+                    const tipX = [], tipY = [], tipZ = [];
+                    st.isoTips.forEach(v => {
+                        segX.push(0, v.x, null);
+                        segY.push(0, v.y, null);
+                        segZ.push(0, v.z, null);
+                        tipX.push(v.x); tipY.push(v.y); tipZ.push(v.z);
+                    });
+
+                    const traces = [
+                        { x: eqX, y: eqY, z: eqZ, type: 'scatter3d', mode: 'lines', line: { color: '#cbd5e1', width: 2 }, hoverinfo: 'skip', showlegend: false },
+                        { x: [0, 0], y: [0, 0], z: [-1.05, 1.05], type: 'scatter3d', mode: 'lines', line: { color: '#94a3b8', width: 2, dash: 'dot' }, hoverinfo: 'skip', showlegend: false },
+                        { x: st.trailX, y: st.trailY, z: st.trailZ, type: 'scatter3d', mode: 'lines', name: 'Trayectoria M', line: { color: '#38bdf8', width: 3 }, hoverinfo: 'skip' },
+                        { x: segX, y: segY, z: segZ, type: 'scatter3d', mode: 'lines', line: { color: '#64748b', width: 3 }, hoverinfo: 'skip', showlegend: false },
+                        { x: tipX, y: tipY, z: tipZ, type: 'scatter3d', mode: 'markers', name: 'Isocromas', marker: { size: 4.5, color: '#475569' } },
+                        { x: [0, st.net.x], y: [0, st.net.y], z: [0, st.net.z], type: 'scatter3d', mode: 'lines+markers', name: 'M neto', line: { color: '#1b2152', width: 6 }, marker: { size: [0, 6], color: '#2563eb' } },
+                        { x: [0, st.b1.x], y: [0, st.b1.y], z: [0, 0], type: 'scatter3d', mode: 'lines+markers', name: st.rfOn ? 'B₁ (RF ON)' : 'B₁ (OFF)', line: { color: st.rfOn ? '#f97316' : '#cbd5e1', width: st.rfOn ? 5 : 2 }, marker: { size: [0, st.rfOn ? 5 : 0], color: '#f97316' } }
+                    ];
+
+                    const layout = {
+                        uirevision: 'rf3d',
+                        margin: { l: 0, r: 0, t: 0, b: 0 },
+                        paper_bgcolor: 'rgba(0,0,0,0)',
+                        showlegend: true,
+                        legend: { orientation: 'h', x: 0.02, y: 0.02, font: { size: 10 } },
+                        scene: {
+                            uirevision: 'rf3d',
+                            aspectmode: 'cube',
+                            xaxis: { range: [-1.1, 1.1], title: frame === 'rotating' ? "x'" : 'x', tickfont: { size: 9 } },
+                            yaxis: { range: [-1.1, 1.1], title: frame === 'rotating' ? "y'" : 'y', tickfont: { size: 9 } },
+                            zaxis: { range: [-1.1, 1.1], title: 'z (B₀)', tickfont: { size: 9 } },
+                            camera: { eye: { x: 1.45, y: 1.35, z: 0.95 } }
+                        }
+                    };
+
+                    Plotly.react(plotEl, traces, layout, { displayModeBar: false, responsive: true });
+                    const frameLabel = frame === 'rotating' ? 'Marco rotatorio' : 'Marco laboratorio';
+                    readout.textContent = st.rfOn
+                        ? `${frameLabel} · Pulso B₁ activo (objetivo α = 90°, actual ${st.alphaDeg.toFixed(0)}°)`
+                        : `${frameLabel} · B₁ apagado (α = 90°): relajación T₁ y decaimiento T₂`;
+                };
+
+                const tick = () => {
+                    if (!playing) return;
+                    progress += 0.012;
+                    if (progress > MAX_P) progress = 0;
+                    draw();
+                    rafId = requestAnimationFrame(tick);
+                };
+
+                playBtn.addEventListener('click', () => {
+                    playing = !playing;
+                    playBtn.textContent = playing ? '⏸ Pausa' : '▶ Play';
+                    if (playing) tick();
+                    else if (rafId) cancelAnimationFrame(rafId);
+                });
+
+                resetBtn.addEventListener('click', () => {
+                    playing = false;
+                    playBtn.textContent = '▶ Play';
+                    if (rafId) cancelAnimationFrame(rafId);
+                    progress = 0;
+                    draw();
+                });
+
+                frameSel.addEventListener('change', draw);
+                phaseSel.addEventListener('change', draw);
+                document.querySelectorAll('.mri-toggle-btn[data-mri-view="rf-3d"]').forEach(btn => {
+                    btn.addEventListener('click', () => setTimeout(draw, 60));
+                });
+                if (typeof Reveal !== 'undefined') {
+                    Reveal.on('slidechanged', () => {
+                        playing = false;
+                        playBtn.textContent = '▶ Play';
+                        if (rafId) cancelAnimationFrame(rafId);
+                        setTimeout(draw, 80);
+                    });
+                }
+            }
+            initRf3dPanel();
+
             window.addEventListener('DOMContentLoaded', async () => {
                 if (window.__mrijsVendorReady) await window.__mrijsVendorReady;
                 mountAllWidgets();
@@ -788,10 +1415,71 @@
                 Reveal.on('ready', (ev) => syncActiveSlide(ev.currentSlide));
                 Reveal.on('slidechanged', (ev) => syncActiveSlide(ev.currentSlide));
 
+                function initBackToLab() {
+                    const backBtn = document.getElementById('workshopBackToLab');
+                    if (!backBtn) return;
+                    let labIndices = null;
+                    document.querySelectorAll('.lab-body a[href^="#/"]').forEach(link => {
+                        link.addEventListener('click', () => {
+                            const idx = Reveal.getIndices();
+                            labIndices = { h: idx.h, v: idx.v || 0 };
+                            backBtn.classList.add('is-visible');
+                        });
+                    });
+                    backBtn.addEventListener('click', () => {
+                        if (labIndices) {
+                            Reveal.slide(labIndices.h, labIndices.v);
+                            labIndices = null;
+                        }
+                        backBtn.classList.remove('is-visible');
+                    });
+                    Reveal.on('slidechanged', (ev) => {
+                        if (labIndices && ev.indexh === labIndices.h && (ev.indexv || 0) === labIndices.v) {
+                            backBtn.classList.remove('is-visible');
+                            labIndices = null;
+                        }
+                    });
+                }
+                initBackToLab();
+
+                function initLabSolutionModal() {
+                    const modal = document.createElement('div');
+                    modal.className = 'lab-solution-modal';
+                    modal.innerHTML = `
+                        <div class="lab-solution-dialog" role="dialog" aria-modal="true" aria-label="Solución esperada">
+                            <button type="button" class="workshop-lightbox-close" aria-label="Cerrar">×</button>
+                            <h3>Resultados esperados</h3>
+                            <div class="lab-solution-content"></div>
+                        </div>
+                    `;
+                    document.body.appendChild(modal);
+                    const contentEl = modal.querySelector('.lab-solution-content');
+                    const closeBtn = modal.querySelector('.workshop-lightbox-close');
+                    const close = () => modal.classList.remove('is-open');
+                    closeBtn.addEventListener('click', close);
+                    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+                    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+                    document.querySelectorAll('.lab-solution summary').forEach(sum => {
+                        sum.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            const details = sum.closest('.lab-solution');
+                            const list = details ? details.querySelector('ul') : null;
+                            if (!list) return;
+                            contentEl.innerHTML = list.outerHTML;
+                            modal.classList.add('is-open');
+                        });
+                    });
+                }
+                initLabSolutionModal();
+
                 // Release focus from sliders/selects/checkboxes after interaction so ArrowRight/ArrowLeft continue advancing slides
+                // Note: never blur <select> on pointerup, otherwise the native dropdown closes immediately!
                 document.querySelectorAll('.reveal input, .reveal select, .reveal button').forEach(el => {
                     el.addEventListener('change', () => el.blur());
-                    el.addEventListener('pointerup', () => setTimeout(() => el.blur(), 0));
+                    if (el.tagName !== 'SELECT') {
+                        el.addEventListener('pointerup', () => setTimeout(() => el.blur(), 0));
+                    }
                 });
 
                 if (typeof renderMathInElement === 'function') {
@@ -803,6 +1491,161 @@
                         throwOnError: false
                     });
                 }
+
+                function initLightbox() {
+                    const lb = document.createElement('div');
+                    lb.className = 'workshop-lightbox';
+                    lb.id = 'workshopLightbox';
+                    lb.innerHTML = `
+                        <div class="workshop-lightbox-inner" role="dialog" aria-modal="true" aria-label="Vista ampliada">
+                            <button type="button" class="workshop-lightbox-close" aria-label="Cerrar">×</button>
+                            <img src="" alt="">
+                            <div class="workshop-lightbox-caption"></div>
+                        </div>
+                    `;
+                    document.body.appendChild(lb);
+                    const lbImg = lb.querySelector('img');
+                    const lbCap = lb.querySelector('.workshop-lightbox-caption');
+                    const closeBtn = lb.querySelector('.workshop-lightbox-close');
+
+                    const close = () => lb.classList.remove('is-open');
+                    closeBtn.addEventListener('click', close);
+                    lb.addEventListener('click', (e) => { if (e.target === lb) close(); });
+                    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+                    document.querySelectorAll('.b0-card img, .mri-real-card img').forEach(img => {
+                        img.addEventListener('click', () => {
+                            lbImg.src = img.src;
+                            lbImg.alt = img.alt;
+                            lbCap.textContent = img.alt || '';
+                            lb.classList.add('is-open');
+                        });
+                    });
+                }
+                initLightbox();
+
+                function initMathTooltips() {
+                    const VAR_TIPS = {
+                        'B0': 'B₀: Campo magnético principal estático (en Tesla, T).',
+                        'B1': 'B₁: Campo magnético transversal de radiofrecuencia (RF).',
+                        'ΔB0': 'ΔB₀: Inhomogeneidad local del campo magnético principal.',
+                        'γ': 'γ: Razón giromagnética del núcleo (en ¹H: γ/2π = 42.58 MHz/T).',
+                        'μ': 'μ: Momento magnético intrínseco de spin del núcleo.',
+                        'μi': 'μᵢ: Momento magnético individual de cada spin o isocroma.',
+                        'I': 'I: Momento angular intrínseco (spin nuclear).',
+                        'ω0': 'ω₀: Frecuencia angular de Larmor (ω₀ = γ·B₀, en rad/s).',
+                        'f0': 'f₀: Frecuencia lineal de Larmor (f₀ = γ/2π · B₀, en MHz).',
+                        'ωrf': 'ω_rf: Frecuencia angular del pulso de radiofrecuencia (RF).',
+                        'Δω': 'Δω: Desajuste de frecuencia angular respecto a ω₀ (Δω = γ·ΔB₀).',
+                        'M0': 'M₀: Magnetización longitudinal en equilibrio térmico dentro de B₀.',
+                        'M': 'M: Vector de magnetización neta macroscópica (M = ∑μᵢ).',
+                        'Mz': 'Mz: Componente longitudinal de la magnetización (paralela a B₀).',
+                        'Mxy': 'Mxy: Componente transversal compleja de la magnetización (señal detectable).',
+                        'Mx': 'Mx: Parte real de Mxy en el plano transversal.',
+                        'My': 'My: Parte imaginaria de Mxy en el plano transversal.',
+                        'T1': 'T₁: Tiempo de relajación longitudinal (spin-red, ~63% de recuperación).',
+                        'T2': 'T₂: Tiempo de relajación transversal irreversible (spin-spin).',
+                        'T2*': 'T₂*: Tiempo de relajación transversal efectivo (incluye T₂ e inhomogeneidades ΔB₀).',
+                        'ϕ': 'φ: Fase de la magnetización transversal en el plano complejo.',
+                        'φ(t)': 'φ(t): Fase acumulada en el tiempo (φ(t) = Δω·t).',
+                        'α': 'α: Ángulo de inclinación (flip angle) producido por el pulso RF.',
+                        'SNR': 'SNR: Relación señal-a-ruido (Signal-to-Noise Ratio).',
+                        'Δx': 'Δx: Tamaño del vóxel en el eje x (resolución espacial).',
+                        'Δy': 'Δy: Tamaño del vóxel en el eje y (resolución espacial).',
+                        'Δz': 'Δz: Espesor del corte / tamaño del vóxel en z.',
+                        'Navg': 'N_avg (NEX): Número de promedios / excitaciones repetidas.',
+                        'NEX': 'NEX: Número de excitaciones (promedios de adquisición).',
+                        'BW': 'BW: Ancho de banda de recepción (rango de frecuencias del receptor).',
+                        'Δt': 'Δt: Paso temporal de discretización numérica en las ecuaciones de Bloch.',
+                        'Gx': 'Gx: Gradiente lineal de campo magnético en el eje x.',
+                        'Gy': 'Gy: Gradiente lineal de campo magnético en el eje y.',
+                        'Gz': 'Gz: Gradiente lineal de campo magnético en el eje z (selección de corte).',
+                        'G': 'G: Vector de gradientes lineales de campo magnético (Gx, Gy, Gz).',
+                        'TE': 'TE: Tiempo de eco (Time to Echo) desde la excitación hasta el centro del eco.',
+                        'TR': 'TR: Tiempo de repetición (Repetition Time) entre excitaciones sucesivas.',
+                        'TI': 'TI: Tiempo de inversión (Inversion Time) en secuencias Inversion Recovery.',
+                        'kx': 'kx: Coordenada de frecuencia espacial horizontal en el espacio k.',
+                        'ky': 'ky: Coordenada de frecuencia espacial vertical (codificación de fase).',
+                        'k': 'k: Vector de posición en el espacio k (frecuencias espaciales).',
+                        'R': 'R: Factor de aceleración en Parallel Imaging (submuestreo del espacio k).'
+                    };
+
+                    const norm = s => (s || '').replace(/[\u200B\s]/g, '')
+                        .replace(/₀/g, '0').replace(/₁/g, '1').replace(/₂/g, '2')
+                        .replace(/φ/g, 'ϕ');
+
+                    const applyTip = (el, tip) => {
+                        el.classList.add('math-var-tip');
+                        el.setAttribute('data-tip', tip);
+                    };
+
+                    document.querySelectorAll('.reveal .katex-html').forEach(root => {
+                        // Tag multi-token pairs inside .base and .mord containers
+                        root.querySelectorAll('.base, .mord').forEach(parent => {
+                            const children = Array.from(parent.children);
+                            for (let i = 0; i < children.length; i++) {
+                                if (children[i].classList.contains('math-var-tip')) continue;
+                                const t1 = norm(children[i].textContent);
+                                const t2 = i + 1 < children.length ? norm(children[i + 1].textContent) : '';
+                                const t3 = i + 2 < children.length ? norm(children[i + 2].textContent) : '';
+                                if (t1 && t2 && t3 && VAR_TIPS[t1 + t2 + t3]) {
+                                    const wrap = document.createElement('span');
+                                    applyTip(wrap, VAR_TIPS[t1 + t2 + t3]);
+                                    parent.insertBefore(wrap, children[i]);
+                                    wrap.appendChild(children[i]);
+                                    wrap.appendChild(children[i + 1]);
+                                    wrap.appendChild(children[i + 2]);
+                                    i += 2;
+                                    continue;
+                                }
+                                if (t1 && t2 && VAR_TIPS[t1 + t2]) {
+                                    const wrap = document.createElement('span');
+                                    applyTip(wrap, VAR_TIPS[t1 + t2]);
+                                    parent.insertBefore(wrap, children[i]);
+                                    wrap.appendChild(children[i]);
+                                    wrap.appendChild(children[i + 1]);
+                                    i += 1;
+                                    continue;
+                                }
+                            }
+                        });
+
+                        // Tag single .mord / .accent tokens
+                        root.querySelectorAll('.mord, .accent').forEach(el => {
+                            if (el.closest('.math-var-tip')) return;
+                            const key = norm(el.textContent);
+                            if (VAR_TIPS[key]) {
+                                applyTip(el, VAR_TIPS[key]);
+                            }
+                        });
+                    });
+
+                    const popup = document.createElement('div');
+                    popup.className = 'math-tooltip-popup';
+                    document.body.appendChild(popup);
+
+                    let activeTipEl = null;
+                    document.addEventListener('mouseover', (e) => {
+                        const target = e.target.closest('.math-var-tip');
+                        if (!target) return;
+                        activeTipEl = target;
+                        popup.textContent = target.getAttribute('data-tip');
+                        const rect = target.getBoundingClientRect();
+                        popup.style.left = `${Math.min(window.innerWidth - 325, Math.max(12, rect.left + rect.width / 2 - 140))}px`;
+                        popup.style.top = `${Math.max(12, rect.top - 42)}px`;
+                        popup.classList.add('is-visible');
+                    });
+
+                    document.addEventListener('mouseout', (e) => {
+                        if (!activeTipEl) return;
+                        const target = e.target.closest('.math-var-tip');
+                        if (target === activeTipEl) {
+                            activeTipEl = null;
+                            popup.classList.remove('is-visible');
+                        }
+                    });
+                }
+                initMathTooltips();
             });
         })();
     </script>

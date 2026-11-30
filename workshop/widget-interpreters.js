@@ -31,18 +31,35 @@
             const ny = (y / (N - 1)) * 2 - 1;
             for (let x = 0; x < N; x++) {
                 const nx = (x / (N - 1)) * 2 - 1;
-                const rSkull = (nx * nx) / 0.68 + (ny * ny) / 0.85;
-                if (rSkull <= 1.0 && rSkull >= 0.86) {
-                    img[y][x] = 0.25;
-                } else if (rSkull < 0.86) {
-                    img[y][x] = 0.68; // Brain parenchyma
-                    // Ventricles
-                    const v1 = ((nx - 0.14) ** 2) / 0.015 + ((ny + 0.05) ** 2) / 0.055;
-                    const v2 = ((nx + 0.14) ** 2) / 0.015 + ((ny + 0.05) ** 2) / 0.055;
+                const ang = Math.atan2(ny, nx);
+                const rSkull = (nx * nx) / 0.68 + (ny * ny) / 0.86;
+                if (rSkull <= 1.0 && rSkull >= 0.89) {
+                    img[y][x] = 0.22; // Skull / scalp rim
+                } else if (rSkull < 0.89 && rSkull >= 0.82) {
+                    img[y][x] = 0.14; // Subarachnoid CSF rim
+                } else if (rSkull < 0.82) {
+                    // Cortical gray matter with subtle gyri/sulci undulations
+                    const sulci = 0.04 * Math.sin(10 * ang) + 0.025 * Math.cos(16 * ang);
+                    const wmBoundary = 0.62 + sulci;
+                    if (rSkull >= wmBoundary) {
+                        img[y][x] = 0.56; // Gray matter cortex
+                    } else {
+                        img[y][x] = 0.74; // White matter core
+                    }
+                    // Thalami / deep gray nuclei
+                    const th1 = ((nx - 0.11) ** 2) / 0.012 + ((ny - 0.08) ** 2) / 0.018;
+                    const th2 = ((nx + 0.11) ** 2) / 0.012 + ((ny - 0.08) ** 2) / 0.018;
+                    if (th1 < 1.0 || th2 < 1.0) img[y][x] = 0.58;
+                    // Lateral ventricles (butterfly-like CSF)
+                    const v1 = ((nx - 0.12 - 0.04 * ny) ** 2) / 0.012 + ((ny + 0.06) ** 2) / 0.052;
+                    const v2 = ((nx + 0.12 + 0.04 * ny) ** 2) / 0.012 + ((ny + 0.06) ** 2) / 0.052;
                     if (v1 < 1.0 || v2 < 1.0) img[y][x] = 0.98;
-                    // Caudate / high contrast lesion-like circle
-                    const c1 = ((nx - 0.32) ** 2) / 0.022 + ((ny - 0.22) ** 2) / 0.022;
-                    if (c1 < 1.0) img[y][x] = 0.42;
+                    // Corpus callosum bridge
+                    const cc = (nx ** 2) / 0.025 + ((ny + 0.14) ** 2) / 0.004;
+                    if (cc < 1.0) img[y][x] = 0.80;
+                    // Focal lesion
+                    const c1 = ((nx - 0.32) ** 2) / 0.018 + ((ny - 0.22) ** 2) / 0.018;
+                    if (c1 < 1.0) img[y][x] = 0.36;
                 }
             }
         }
@@ -221,6 +238,7 @@
             const B0 = state.B0 || 1.5;
             const tissueKey = state.tissue || 'gray';
             const scaleT1 = Math.pow(B0 / 1.5, 0.3);
+            const polScale7T = B0 / 7.0;
             const tMs = [];
             const mzCurves = {};
             const keys = ['water', 'gray', 'white', 'fat'];
@@ -233,7 +251,7 @@
                 tMs.push(t);
                 for (const k of keys) {
                     const effT1 = TISSUES[k].T1 * scaleT1;
-                    mzCurves[k].push(1 - Math.exp(-t / effT1));
+                    mzCurves[k].push(polScale7T * (1 - Math.exp(-t / effT1)));
                 }
             }
 
@@ -243,7 +261,7 @@
                 effT1: TISSUES[tissueKey].T1 * scaleT1
             }));
 
-            return { tMs, mzCurves, timeline, tissueKey, B0 };
+            return { tMs, mzCurves, timeline, tissueKey, B0, polScale7T };
         }
 
         getFrame(sim, timeIndex) {
@@ -256,27 +274,44 @@
                 width: k === sim.tissueKey ? 3.5 : 1.5,
                 dash: k === sim.tissueKey ? 'solid' : 'dot'
             }));
+
+            // Build spin/isochromat ensemble aligning along longitudinal axis (+Mz), scaled to 7T reference
+            const nSpins = 12;
+            const vectors = [];
+            for (let i = 0; i < nSpins; i++) {
+                const baseAngle = ((i + 0.5) / nSpins) * Math.PI * 2;
+                const align = cur.mzActive;
+                const vx = Math.cos(baseAngle) * (1 - align);
+                const vz = Math.sin(baseAngle) * (1 - align) + align;
+                const norm = Math.hypot(vx, vz) || 1;
+                vectors.push({
+                    mx: (vx / norm) * 0.85,
+                    my: (vz / norm) * 0.85,
+                    freqHz: (i - (nSpins - 1) / 2) * 2
+                });
+            }
+
             return {
                 views: {
                     t1_curve: {
                         plotType: 'plot_line',
                         data: { series },
-                        opts: { xLabel: 'Tiempo tras entrar a B₀ (ms)', yLabel: 'Polarización Mz / M₀', yRange: [0, 1.05] }
+                        opts: { xLabel: 'Tiempo tras entrar a B₀ (ms)', yLabel: 'Polarización Mz / M₀(7 T)', yRange: [0, 1.05] }
                     },
-                    bar_pol: {
-                        plotType: 'plot_bar',
+                    iso_z: {
+                        plotType: 'plot_isochromats',
                         data: {
-                            series: [{
-                                x: [TISSUES[sim.tissueKey].name],
-                                y: [cur.mzActive * 100],
-                                name: '% Polarización actual',
-                                color: TISSUES[sim.tissueKey].color
-                            }]
+                            vectors,
+                            netVector: { mx: 0, my: cur.mzActive }
                         },
-                        opts: { yLabel: '% de M₀', yRange: [0, 105], showlegend: false }
+                        opts: {
+                            xLabel: 'Plano transversal (Mxy)',
+                            yLabel: 'Eje longitudinal Mz / M₀(7 T)',
+                            showColorbar: false
+                        }
                     }
                 },
-                readout: `t = <b>${cur.tMs.toFixed(0)} ms</b> | ${TISSUES[sim.tissueKey].name}: T₁(B₀) ≈ <b>${cur.effT1.toFixed(0)} ms</b> | Mz = <b>${(cur.mzActive * 100).toFixed(1)}%</b>`
+                readout: `t = <b>${cur.tMs.toFixed(0)} ms</b> | ${TISSUES[sim.tissueKey].name}: T₁ ≈ <b>${cur.effT1.toFixed(0)} ms</b> | Mz = <b>${(cur.mzActive * 100).toFixed(1)}% de M₀(7 T)</b> (máx. a ${sim.B0.toFixed(2)} T: <b>${(sim.polScale7T * 100).toFixed(1)}%</b>)`
             };
         }
     }
@@ -288,6 +323,8 @@
     class FreqDistT2StarInterpreter extends AbstractWidgetInterpreter {
         compute(state) {
             const distType = state.distType || 'lorentzian';
+            const tissueKey = state.tissue || 'gray';
+            const tissue = TISSUES[tissueKey] || TISSUES.gray;
             const spreadHz = state.spreadHz !== undefined ? state.spreadHz : 18;
             const N = 41;
             const maxF = 60;
@@ -314,6 +351,8 @@
 
             const tMs = [];
             const mag = [];
+            const t2Pure = [];
+            const t2StarCurve = [];
             const timeline = [];
             const numSteps = 80;
             const maxTMs = 120;
@@ -322,6 +361,7 @@
                 const t = (s / numSteps) * maxTMs;
                 tMs.push(t);
                 const tSec = t / 1000;
+                const envT2 = Math.exp(-t / tissue.T2);
                 let netX = 0, netY = 0;
                 const vectors = [];
 
@@ -338,18 +378,20 @@
                 }
                 const mMag = Math.hypot(netX, netY);
                 mag.push(mMag);
-                timeline.push({ tMs: t, vectors, netVector: { mx: netX, my: netY }, mag: mMag });
+                t2Pure.push(envT2);
+                t2StarCurve.push(mMag * envT2);
+                timeline.push({ tMs: t, vectors, netVector: { mx: netX * envT2, my: netY * envT2 }, mag: mMag, envT2, magTotal: mMag * envT2 });
             }
 
-            return { distType, spreadHz, freqs, normW, tMs, mag, timeline };
+            return { distType, tissueKey, tissue, spreadHz, freqs, normW, tMs, mag, t2Pure, t2StarCurve, timeline };
         }
 
         getFrame(sim, timeIndex) {
             const cur = sim.timeline[timeIndex] || sim.timeline[0];
             const labels = {
-                constant: 'Constante (Δω=0 → sin T₂*)',
-                gaussian: 'Gaussiana (decaimiento e^{-(t/τ)²})',
-                lorentzian: 'Lorentziana (decaimiento T₂* exponencial)'
+                constant: 'Constante (ΔB₀=0 → Δω=0)',
+                gaussian: 'Gaussiana (caída e^{-(t/τ)²})',
+                lorentzian: 'Lorentziana (T₂* exponencial)'
             };
             return {
                 views: {
@@ -364,12 +406,17 @@
                         opts: { showColorbar: false }
                     },
                     decay: {
-                        plotType: 'plot_signal',
-                        data: { tMs: sim.tMs, mag: sim.mag },
-                        opts: { currentTimeMs: cur.tMs, yRange: [0, 1.05] }
+                        plotType: 'plot_line',
+                        data: {
+                            series: [
+                                { x: sim.tMs, y: sim.t2Pure, name: `T₂ puro (${sim.tissue.name}, ${sim.tissue.T2} ms)`, color: sim.tissue.color, width: 2, dash: 'dash' },
+                                { x: sim.tMs, y: sim.t2StarCurve, name: 'T₂* (con ΔB₀)', color: '#38bdf8', width: 3 }
+                            ]
+                        },
+                        opts: { xLabel: 'Tiempo (ms)', yLabel: '|Mxy(t)| / M₀', yRange: [0, 1.05] }
                     }
                 },
-                readout: `Distribución: <b>${labels[sim.distType]}</b> | t = <b>${cur.tMs.toFixed(1)} ms</b> | |Mxy| = <b>${(cur.mag * 100).toFixed(1)}%</b>`
+                readout: `${sim.tissue.name} (T₂=${sim.tissue.T2} ms) | <b>${labels[sim.distType]}</b> | t = <b>${cur.tMs.toFixed(1)} ms</b> | T₂*: <b>${(cur.magTotal * 100).toFixed(1)}%</b> vs. T₂: <b>${(cur.envT2 * 100).toFixed(1)}%</b>`
             };
         }
     }
@@ -622,14 +669,16 @@
         compute(state) {
             const shape = state.shape || 'sinc';
             const N = 64;
+            const durMs = 4.0;
+            const dtSec = (durMs / (N - 1)) / 1000;
             const tMs = [];
             const rf = [];
             for (let i = 0; i < N; i++) {
-                const t = (i / (N - 1)) * 4.0 - 2.0; // -2 to +2 ms
-                tMs.push(t + 2.0);
+                const t = (i / (N - 1)) * durMs - durMs / 2; // -2 to +2 ms
+                tMs.push(t + durMs / 2);
                 let val = 0;
                 if (shape === 'hard') {
-                    val = Math.abs(t) <= 1.0 ? 1.0 : 0.0;
+                    val = Math.abs(t) <= 0.35 ? 1.0 : 0.0;
                 } else if (shape === 'gauss') {
                     val = Math.exp(-0.5 * (t / 0.55) ** 2);
                 } else {
@@ -639,15 +688,41 @@
                 rf.push(val);
             }
 
-            const spec = dft1D(new Float64Array(rf), new Float64Array(N), false);
-            const freqs = [], amps = [];
-            const half = N / 2;
-            for (let i = -half; i < half; i++) {
-                const idx = (i + N) % N;
-                freqs.push(i * 0.25); // kHz
-                amps.push(Math.hypot(spec.re[idx], spec.im[idx]));
+            // Normalize RF integral so on-resonance flip angle = 90 deg (pi/2 rad)
+            const area = rf.reduce((a, b) => a + b, 0) * dtSec || 1;
+            const omega1Scale = (Math.PI / 2) / area;
+
+            // Bloch simulation of spins initially aligned along +z: M = [0, 0, 1]
+            const numFreqs = 65;
+            const maxFreqKHz = 4.0;
+            const freqs = [];
+            const amps = [];
+            for (let fi = 0; fi < numFreqs; fi++) {
+                const fKHz = -maxFreqKHz + (2 * maxFreqKHz * fi) / (numFreqs - 1);
+                freqs.push(fKHz);
+                const dw = 2 * Math.PI * fKHz * 1000;
+                let mx = 0, my = 0, mz = 1;
+
+                for (let s = 0; s < N; s++) {
+                    const wx = omega1Scale * rf[s];
+                    const wz = dw;
+                    const wMag = Math.hypot(wx, wz);
+                    if (wMag > 1e-9) {
+                        const theta = wMag * dtSec;
+                        const kx = wx / wMag;
+                        const kz = wz / wMag;
+                        const cosT = Math.cos(theta);
+                        const sinT = Math.sin(theta);
+                        const kDotM = kx * mx + kz * mz;
+                        // Rodrigues' rotation formula around (kx, 0, kz)
+                        const nmx = mx * cosT + (-kz * my) * sinT + kx * kDotM * (1 - cosT);
+                        const nmy = my * cosT + (kz * mx - kx * mz) * sinT;
+                        const nmz = mz * cosT + (kx * my) * sinT + kz * kDotM * (1 - cosT);
+                        mx = nmx; my = nmy; mz = nmz;
+                    }
+                }
+                amps.push(Math.hypot(mx, my));
             }
-            const maxA = Math.max(...amps) || 1;
 
             return {
                 staticViews: {
@@ -657,11 +732,11 @@
                     },
                     spectrum: {
                         plotType: 'plot_spectrum',
-                        data: { freqs, amplitudes: amps.map(a => a / maxA), name: 'Perfil de excitación' },
-                        opts: { xLabel: 'Frecuencia relativa (kHz)', yLabel: 'Excitación |Mxy|' }
+                        data: { freqs, amplitudes: amps, name: 'Perfil de corte |Mxy(z)| (Bloch)' },
+                        opts: { xLabel: 'Frecuencia / Posición relativa (kHz)', yLabel: 'Excitación |Mxy|' }
                     }
                 },
-                readout: `Pulso <b>${shape.toUpperCase()}</b>: ${shape === 'sinc' ? 'selecciona una rebanada rectangular limpia' : shape === 'gauss' ? 'perfil suave sin lóbulos laterales' : 'excita un rango ancho con oscilaciones'}.`
+                readout: `Pulso <b>${shape.toUpperCase()}</b> (simulación Bloch 90° desde +z): ${shape === 'sinc' ? 'selecciona un corte (slice) rectangular limpio' : shape === 'gauss' ? 'perfil suave sin lóbulos laterales' : 'excita un rango ancho en frecuencia (no selectivo)'}.`
             };
         }
     }
@@ -710,12 +785,16 @@
             }
 
             const profX = coords;
-            const profFreq = coords.map(x => {
+            const profFreqX = coords.map(x => {
                 const effX = nonLinear ? x + 0.045 * x * x * Math.sign(x) : x;
                 return gxVal * effX * 1.8;
             });
+            const profFreqY = coords.map(y => {
+                const effY = nonLinear ? y + 0.045 * y * y * Math.sign(y) : y;
+                return gyVal * effY * 1.8;
+            });
 
-            return { timeline, profX, profFreq, enableGx, enableGy, nonLinear };
+            return { timeline, profX, profFreq: profFreqX, profFreqX, profFreqY, enableGx, enableGy, gxVal, gyVal, nonLinear };
         }
 
         getFrame(sim, timeIndex) {
@@ -729,12 +808,15 @@
                     profile: {
                         plotType: 'plot_line',
                         data: {
-                            series: [{ x: sim.profX, y: sim.profFreq, name: 'Δf(x) por Gx', color: '#34d399' }]
+                            series: [
+                                { x: sim.profX, y: sim.profFreqX, name: `Δf(x) por Gx (${sim.gxVal} mT/m)`, color: '#34d399', width: 2.5 },
+                                { x: sim.profX, y: sim.profFreqY, name: `Δf(y) por Gy (${sim.gyVal} mT/m)`, color: '#38bdf8', width: 2.5 }
+                            ]
                         },
-                        opts: { xLabel: 'Posición x (cm)', yLabel: 'Δf (Hz)', yRange: [-130, 130] }
+                        opts: { xLabel: 'Posición x / y (cm)', yLabel: 'Δf (Hz)', yRange: [-180, 180] }
                     }
                 },
-                readout: `t = <b>${cur.tMs.toFixed(0)} ms</b> | Gx: <b>${sim.enableGx ? 'ON' : 'OFF'}</b> | Gy: <b>${sim.enableGy ? 'ON' : 'OFF'}</b> | Linealidad: <b>${sim.nonLinear ? 'Distorsionada' : 'Ideal'}</b>`
+                readout: `t = <b>${cur.tMs.toFixed(0)} ms</b> | Gx: <b>${sim.enableGx ? `${sim.gxVal} mT/m` : 'OFF'}</b> | Gy: <b>${sim.enableGy ? `${sim.gyVal} mT/m` : 'OFF'}</b> | Linealidad: <b>${sim.nonLinear ? 'Distorsionada' : 'Ideal'}</b>`
             };
         }
     }
@@ -750,9 +832,11 @@
             const inhomogHz = state.inhomogHz !== undefined ? state.inhomogHz : 25;
             const TI = state.TI || 35;
 
-            const totalMs = Math.max(110, TE * 1.7);
-            const dtMs = 1.0;
-            const steps = Math.round(totalMs / dtMs);
+            const echoTime = seqType === 'IR-SE' ? (TI + TE) : TE;
+            const tStart = -4.0;
+            const totalMs = Math.max(115, echoTime + 25);
+            const dtMs = 0.5;
+            const steps = Math.round((totalMs - tStart) / dtMs);
 
             const N = 15;
             const isos = [];
@@ -769,38 +853,46 @@
             const tMs = [], rf = [], gx = [], adcWindows = [];
             const mag = [], mxArr = [], myArr = [], timeline = [];
 
-            // Initial state after excitation
+            // Initial state
             let phases = isos.map(() => 0);
             let amps = isos.map(() => seqType === 'IR-SE' ? -1 : 1); // Mz for IR, Mxy for GRE/SE
             let inTransverse = seqType !== 'IR-SE';
 
+            const preStart = seqType === 'IR-SE' ? (TI + 4) : 4;
+            const preEnd = preStart + 10;
+            const readStart = echoTime - 10;
+            const readEnd = echoTime + 10;
+            const rf180Center = seqType === 'IR-SE' ? (TI + TE / 2) : (TE / 2);
+            adcWindows.push({ startMs: readStart, endMs: readEnd });
+
             for (let s = 0; s <= steps; s++) {
-                const t = s * dtMs;
+                const t = tStart + s * dtMs;
                 tMs.push(t);
 
                 let rfVal = 0, gxVal = 0;
                 if (seqType === 'GRE') {
-                    if (t < 2) rfVal = 1.0;
-                    else if (t >= 4 && t < TE / 2 + 2) gxVal = -15;
-                    else if (t >= TE / 2 + 2 && t < TE + (TE / 2 - 2)) gxVal = 15;
-                    if (s === 0) adcWindows.push({ startMs: TE - 15, endMs: TE + 15 });
+                    if (t >= -1.0 && t <= 1.0) rfVal = 1.0;
+                    if (t >= preStart && t <= preEnd) gxVal = -15;
+                    else if (t >= readStart && t <= readEnd) gxVal = 15;
                 } else if (seqType === 'SE') {
-                    if (t < 2) rfVal = 1.0;
-                    else if (Math.abs(t - TE / 2) < 1.5) rfVal = 2.0; // 180 pulse
-                    if (s === 0) adcWindows.push({ startMs: TE - 15, endMs: TE + 15 });
+                    if (t >= -1.0 && t <= 1.0) rfVal = 1.0;
+                    else if (Math.abs(t - rf180Center) <= 1.0) rfVal = 2.0; // 180° refocusing
+                    if (t >= preStart && t <= preEnd) gxVal = 15;
+                    else if (t >= readStart && t <= readEnd) gxVal = 15;
                 } else {
-                    // IR-SE
-                    if (t < 2) rfVal = 2.0;
-                    else if (Math.abs(t - TI) < 1.5) rfVal = 1.0;
-                    else if (Math.abs(t - (TI + TE / 2)) < 1.5) rfVal = 2.0;
-                    if (s === 0) adcWindows.push({ startMs: TI + TE - 12, endMs: TI + TE + 12 });
+                    // IR-SE: 180° inversion at t=0, 90° excitation at TI, 180° refocusing at TI+TE/2
+                    if (t >= -1.0 && t <= 1.0) rfVal = 2.0;
+                    else if (Math.abs(t - TI) <= 1.0) rfVal = 1.0;
+                    else if (Math.abs(t - rf180Center) <= 1.0) rfVal = 2.0;
+                    if (t >= preStart && t <= preEnd) gxVal = 15;
+                    else if (t >= readStart && t <= readEnd) gxVal = 15;
                 }
 
                 rf.push(rfVal);
                 gx.push(gxVal);
 
-                // Events
-                if (seqType === 'SE' && Math.abs(t - TE / 2) < dtMs * 0.6) {
+                // Instantaneous RF flip events
+                if (seqType === 'SE' && Math.abs(t - rf180Center) < dtMs * 0.6) {
                     phases = phases.map(p => -p); // 180° phase inversion
                 }
                 if (seqType === 'IR-SE') {
@@ -808,7 +900,7 @@
                         inTransverse = true;
                         phases = isos.map(() => 0);
                     }
-                    if (Math.abs(t - (TI + TE / 2)) < dtMs * 0.6) {
+                    if (Math.abs(t - rf180Center) < dtMs * 0.6) {
                         phases = phases.map(p => -p);
                     }
                 }
@@ -816,7 +908,7 @@
                 let netX = 0, netY = 0;
                 const vectors = [];
                 for (let i = 0; i < N; i++) {
-                    const a = inTransverse ? amps[i] : 0;
+                    const a = (t >= 0 && inTransverse) ? amps[i] : 0;
                     const vx = a * Math.cos(phases[i]);
                     const vy = a * Math.sin(phases[i]);
                     netX += vx / N;
@@ -830,20 +922,22 @@
                 myArr.push(netY);
                 timeline.push({ tMs: t, vectors, netVector: { mx: netX, my: netY }, mag: mm });
 
-                // Advance physics by dtMs
-                const dtSec = dtMs / 1000;
-                for (let i = 0; i < N; i++) {
-                    if (!inTransverse) {
-                        amps[i] = 1 - (1 - amps[i]) * Math.exp(-dtMs / 55); // fast demo T1
-                    } else {
-                        const gradFreq = gxVal * isos[i].x * 2.2;
-                        phases[i] += 2 * Math.PI * (isos[i].freqInhomog + gradFreq) * dtSec;
-                        amps[i] *= Math.exp(-dtMs / isos[i].T2);
+                // Advance physics by dtMs for t >= 0
+                if (t >= 0) {
+                    const dtSec = dtMs / 1000;
+                    for (let i = 0; i < N; i++) {
+                        if (!inTransverse) {
+                            amps[i] = 1 - (1 - amps[i]) * Math.exp(-dtMs / 55); // fast demo T1
+                        } else {
+                            const gradFreq = gxVal * isos[i].x * 2.2;
+                            phases[i] += 2 * Math.PI * (isos[i].freqInhomog + gradFreq) * dtSec;
+                            amps[i] *= Math.exp(-dtMs / isos[i].T2);
+                        }
                     }
                 }
             }
 
-            return { seqType, TE, TI, inhomogHz, tMs, rf, gx, adcWindows, mag, mxArr, myArr, timeline };
+            return { seqType, TE, TI, echoTime, inhomogHz, tMs, rf, gx, adcWindows, mag, mxArr, myArr, timeline };
         }
 
         getFrame(sim, timeIndex) {
@@ -853,7 +947,7 @@
                     seq: {
                         plotType: 'plot_seq',
                         data: { tMs: sim.tMs, rf: sim.rf, gx: sim.gx, adcWindows: sim.adcWindows },
-                        opts: { currentTimeMs: cur.tMs }
+                        opts: { currentTimeMs: cur.tMs, separateRfAxis: true }
                     },
                     isochromats: {
                         plotType: 'plot_isochromats',
@@ -895,6 +989,37 @@
                 return Number((t.PD * mLong * Math.exp(-TE / t2star) * 100).toFixed(1));
             });
 
+            // Synthesize 64x64 brain phantom shaded by Spin Echo signal per tissue
+            const N = 64;
+            const z = [];
+            const [sWater, sGray, sWhite, sFat] = seVals;
+            const sLesion = Number((0.95 * (TI > 0 ? Math.abs(1 - 2 * Math.exp(-TI / 1300) + Math.exp(-TR / 1300)) : (1 - Math.exp(-TR / 1300))) * Math.exp(-TE / 160) * 100).toFixed(1));
+
+            for (let r = 0; r < N; r++) {
+                const row = [];
+                const y = (r / (N - 1)) * 2 - 1;
+                for (let c = 0; c < N; c++) {
+                    const x = (c / (N - 1)) * 2 - 1;
+                    const rr = (x * x) / 0.64 + (y * y) / 0.81;
+                    let val = 0;
+                    if (rr <= 1.0) {
+                        if (rr > 0.86) val = sFat; // subcutaneous fat / scalp rim
+                        else if (rr > 0.78) val = sWater * 0.35; // cortical CSF / skull interface
+                        else val = sGray; // gray matter cortex
+                        if (rr < 0.60) val = sWhite; // white matter core
+                        // Ventricles (CSF)
+                        const vL = ((x + 0.16) ** 2) / 0.015 + ((y + 0.05) ** 2) / 0.065;
+                        const vR = ((x - 0.16) ** 2) / 0.015 + ((y + 0.05) ** 2) / 0.065;
+                        if (vL < 1.0 || vR < 1.0) val = sWater;
+                        // Periventricular lesion
+                        const les = ((x - 0.30) ** 2) / 0.012 + ((y - 0.18) ** 2) / 0.012;
+                        if (les < 1.0) val = sLesion;
+                    }
+                    row.push(val);
+                }
+                z.push(row);
+            }
+
             return {
                 staticViews: {
                     contrast: {
@@ -906,6 +1031,11 @@
                             ]
                         },
                         opts: { yLabel: 'Señal relativa (%)', yRange: [0, 105] }
+                    },
+                    phantom: {
+                        plotType: 'plot_image',
+                        data: { z },
+                        opts: { zmin: 0, zmax: 95, colorscale: 'Greys', reversescale: true }
                     }
                 },
                 readout: `TE=${TE} ms, TR=${TR} ms${TI > 0 ? `, TI=${TI} ms` : ''} → ${TI > 1800 ? 'Modo tipo FLAIR (suprime LCR)' : TI > 120 && TI < 300 ? 'Modo tipo STIR (suprime grasa)' : TR < 700 && TE < 30 ? 'Ponderación T₁' : TE > 70 && TR > 1500 ? 'Ponderación T₂' : 'Densidad Protónica / Mixto'}`
@@ -1032,40 +1162,122 @@
     // -------------------------------------------------------------------------
     class KSpaceTrajectoryInterpreter extends AbstractWidgetInterpreter {
         compute(state) {
-            const N = 16;
-            const trajX = [], trajY = [];
-            for (let ky = 0; ky < N; ky++) {
-                trajX.push(0, N - 1, null);
-                trajY.push(ky, ky, null);
-            }
-            const timeline = [];
-            for (let ky = 0; ky < N; ky++) {
-                for (let kx = 0; kx < N; kx += 4) {
-                    timeline.push({ ky, kx, progress: ((ky * N + kx) / (N * N)) * 100 });
-                }
-            }
+            const trajType = state.trajectory || 'cartesian';
+            const N = 32;
+            const half = N / 2;
             const ph = generateBrainPhantom2D(N);
             const K = dft2D(ph, null, false);
-            const kShift = fftShift2D(K.re.map((r, y) => r.map((v, x) => Math.log1p(Math.hypot(v, K.im[y][x]))))).map(r => Array.from(r));
+            const kReShift = fftShift2D(K.re);
+            const kImShift = fftShift2D(K.im);
+            const kMagFull = kReShift.map((r, y) => r.map((v, x) => Math.log1p(Math.hypot(v, kImShift[y][x]))));
 
-            return { trajX, trajY, timeline, kShift, ph };
+            // Build dense ordered sample points (x, y) in [0, N-1] plus display path (trajX, trajY)
+            const pts = [];
+            const trajX = [], trajY = [];
+            if (trajType === 'cartesian' || trajType === 'epi') {
+                for (let ky = 0; ky < N; ky++) {
+                    const even = ky % 2 === 0;
+                    for (let i = 0; i < N; i++) {
+                        const kx = even ? i : (N - 1 - i);
+                        pts.push({ x: kx, y: ky });
+                    }
+                    if (trajType === 'cartesian') {
+                        trajX.push(0, N - 1, null);
+                        trajY.push(ky, ky, null);
+                    } else {
+                        // EPI continuous boustrophedon zig-zag with blipped ky transitions
+                        trajX.push(even ? 0 : N - 1, even ? N - 1 : 0);
+                        trajY.push(ky, ky);
+                    }
+                }
+            } else if (trajType === 'radial') {
+                const numSpokes = 24;
+                for (let s = 0; s < numSpokes; s++) {
+                    const theta = (s / numSpokes) * Math.PI;
+                    const cosT = Math.cos(theta), sinT = Math.sin(theta);
+                    for (let r = -half + 0.5; r <= half - 0.5; r += 0.5) {
+                        const kx = Math.min(N - 1, Math.max(0, Math.round(half + r * cosT - 0.5)));
+                        const ky = Math.min(N - 1, Math.max(0, Math.round(half + r * sinT - 0.5)));
+                        pts.push({ x: kx, y: ky });
+                    }
+                    trajX.push(half + (-half + 0.5) * cosT - 0.5, half + (half - 0.5) * cosT - 0.5, null);
+                    trajY.push(half + (-half + 0.5) * sinT - 0.5, half + (half - 0.5) * sinT - 0.5, null);
+                }
+            } else {
+                // Archimedean spiral from center to periphery
+                const turns = 12;
+                const totalSteps = 900;
+                for (let i = 0; i <= totalSteps; i++) {
+                    const f = i / totalSteps;
+                    const angle = f * turns * 2 * Math.PI;
+                    const radius = f * (half - 0.5);
+                    const fx = half - 0.5 + radius * Math.cos(angle);
+                    const fy = half - 0.5 + radius * Math.sin(angle);
+                    const kx = Math.min(N - 1, Math.max(0, Math.round(fx)));
+                    const ky = Math.min(N - 1, Math.max(0, Math.round(fy)));
+                    pts.push({ x: kx, y: ky, fx, fy });
+                    trajX.push(fx);
+                    trajY.push(fy);
+                }
+            }
+
+            // Build 33 smooth animation frames with progressive k-space masking & IFFT reconstruction
+            const numFrames = 32;
+            const timeline = [];
+            for (let f = 0; f <= numFrames; f++) {
+                const frac = Math.max(0.03, f / numFrames);
+                const endIdx = Math.min(pts.length, Math.max(1, Math.round(frac * pts.length)));
+                const mask = Array.from({ length: N }, () => new Uint8Array(N));
+                for (let i = 0; i < endIdx; i++) {
+                    mask[pts[i].y][pts[i].x] = 1;
+                }
+
+                const subRe = Array.from({ length: N }, (_, y) => {
+                    const row = new Float64Array(N);
+                    const epiDecay = trajType === 'epi' ? Math.exp(-y * 0.025) : 1.0;
+                    for (let x = 0; x < N; x++) row[x] = mask[y][x] ? kReShift[y][x] * epiDecay : 0;
+                    return row;
+                });
+                const subIm = Array.from({ length: N }, (_, y) => {
+                    const row = new Float64Array(N);
+                    const epiDecay = trajType === 'epi' ? Math.exp(-y * 0.025) : 1.0;
+                    for (let x = 0; x < N; x++) row[x] = mask[y][x] ? kImShift[y][x] * epiDecay : 0;
+                    return row;
+                });
+
+                const rec = dft2D(fftShift2D(subRe), fftShift2D(subIm), true);
+                const recImg = rec.re.map((r, y) => Array.from(r, (v, x) => Math.hypot(v, rec.im[y][x])));
+                const kVis = kMagFull.map((r, y) => r.map((v, x) => (mask[y][x] ? v : 0)));
+                const lastPt = pts[endIdx - 1];
+
+                timeline.push({
+                    kx: lastPt.fx !== undefined ? lastPt.fx : lastPt.x,
+                    ky: lastPt.fy !== undefined ? lastPt.fy : lastPt.y,
+                    progress: (f / numFrames) * 100,
+                    kVis,
+                    recImg
+                });
+            }
+
+            return { trajType, trajX, trajY, timeline, kShift: kMagFull, ph };
         }
 
         getFrame(sim, timeIndex) {
             const cur = sim.timeline[timeIndex] || sim.timeline[0];
+            const names = { cartesian: 'Cartesiana', epi: 'EPI (single-shot)', radial: 'Radial', spiral: 'Espiral' };
             return {
                 views: {
                     kspace: {
                         plotType: 'plot_kspace',
-                        data: { z: sim.kShift, trajX: sim.trajX, trajY: sim.trajY, curX: cur.kx, curY: cur.ky }
+                        data: { z: cur.kVis, trajX: sim.trajX, trajY: sim.trajY, curX: cur.kx, curY: cur.ky }
                     },
                     recon: {
                         plotType: 'plot_image',
-                        data: { z: sim.ph.map(r => Array.from(r)) },
+                        data: { z: cur.recImg },
                         opts: { zmin: 0, zmax: 1.05 }
                     }
                 },
-                readout: `Llenado cartesiano: línea ky = <b>${cur.ky}</b>, kx = <b>${cur.kx}</b> (${cur.progress.toFixed(0)}% del espacio k)`
+                readout: `Trayectoria <b>${names[sim.trajType]}</b>: (kx=${cur.kx.toFixed(1)}, ky=${cur.ky.toFixed(1)}) — <b>${cur.progress.toFixed(0)}%</b> adquirido`
             };
         }
     }
@@ -1076,17 +1288,19 @@
     // -------------------------------------------------------------------------
     class ParallelSenseInterpreter extends AbstractWidgetInterpreter {
         compute(state) {
-            const R = Number(state.acceleration || 2);
+            const R = Math.max(1, Number(state.acceleration || 2));
             const enableSense = Boolean(state.enableSense);
-            const N = 36;
+            const coilIndex = state.coilIndex !== undefined ? String(state.coilIndex) : 'all';
+            // N = 96 is divisible by 1, 2, 3, 4, 8, 16, 32
+            const N = 96;
             const ph = generateBrainPhantom2D(N);
 
-            // 4 coil sensitivity maps (top, bottom, left, right)
+            // 4 corner coil sensitivity maps with non-separable 1/(1 + k*d^2) profile (rank 4 along y)
             const coils = [
-                { cx: 0, cy: -1.1, name: 'Bobina Sup' },
-                { cx: 0, cy: 1.1, name: 'Bobina Inf' },
-                { cx: -1.1, cy: 0, name: 'Bobina Izq' },
-                { cx: 1.1, cy: 0, name: 'Bobina Der' }
+                { cx: -1.0, cy: -1.05, name: 'Bobina 1 (Sup-Izq)' },
+                { cx: 1.0, cy: -0.55, name: 'Bobina 2 (Sup-Der)' },
+                { cx: -1.0, cy: 0.55, name: 'Bobina 3 (Inf-Izq)' },
+                { cx: 1.0, cy: 1.05, name: 'Bobina 4 (Inf-Der)' }
             ];
 
             const sensMaps = coils.map(c => {
@@ -1095,50 +1309,63 @@
                     return Array.from({ length: N }, (_, x) => {
                         const nx = (x / (N - 1)) * 2 - 1;
                         const d2 = (nx - c.cx) ** 2 + (ny - c.cy) ** 2;
-                        return Math.exp(-1.1 * d2);
+                        return 1.0 / (1.0 + 1.8 * d2);
                     });
                 });
             });
 
-            // Undersample in ky (every R-th line) -> creates R-fold aliasing in y
+            const activeCoils = coilIndex === 'all' ? [0, 1, 2, 3] : [Number(coilIndex) || 0];
+            const combinedSens = Array.from({ length: N }, (_, y) =>
+                Array.from({ length: N }, (_, x) => {
+                    let ss = 0;
+                    for (const c of activeCoils) ss += sensMaps[c][y][x] ** 2;
+                    return Math.sqrt(ss);
+                })
+            );
+            const selectedCoilMap = coilIndex === 'all' ? combinedSens : sensMaps[activeCoils[0]];
+
+            // Exact periodic folding from undersampling ky by R (DFT aliasing theorem, N % R === 0)
+            const stepY = N / R;
             const aliasedCoils = sensMaps.map(S => {
-                const modImg = ph.map((row, y) => row.map((v, x) => v * S[y][x]));
-                const K = dft2D(modImg, null, false);
-                for (let ky = 0; ky < N; ky++) {
-                    if (ky % R !== 0) {
-                        K.re[ky].fill(0);
-                        K.im[ky].fill(0);
-                    }
-                }
-                const rec = dft2D(K.re, K.im, true);
-                return rec.re.map((row, y) => Array.from(row, (v, x) => v * R));
+                return Array.from({ length: N }, (_, y) => {
+                    const y0 = y % stepY;
+                    return Array.from({ length: N }, (_, x) => {
+                        let sum = 0;
+                        for (let r = 0; r < R; r++) {
+                            const yr = (y0 + r * stepY) % N;
+                            sum += S[yr][x] * ph[yr][x];
+                        }
+                        return sum;
+                    });
+                });
             });
 
             let outputImg;
             if (!enableSense || R === 1) {
-                // Sum-of-squares of aliased coil images
-                outputImg = Array.from({ length: N }, (_, y) =>
-                    Array.from({ length: N }, (_, x) => {
-                        let ss = 0;
-                        for (let c = 0; c < 4; c++) ss += aliasedCoils[c][y][x] ** 2;
-                        return Math.sqrt(ss);
-                    })
-                );
+                if (R === 1 && coilIndex === 'all') {
+                    outputImg = ph.map(r => Array.from(r));
+                } else {
+                    outputImg = Array.from({ length: N }, (_, y) =>
+                        Array.from({ length: N }, (_, x) => {
+                            let ss = 0;
+                            for (const c of activeCoils) ss += aliasedCoils[c][y][x] ** 2;
+                            return Math.sqrt(ss);
+                        })
+                    );
+                }
             } else {
-                // Unfold R-aliased pixels using pseudo-inverse of local coil sensitivity matrix (Pruessmann et al. 1999)
+                // Unfold R-aliased pixels using only the activeCoils selected by the user
                 outputImg = Array.from({ length: N }, () => new Array(N).fill(0));
-                const stepY = Math.floor(N / R);
+                const reg = R > activeCoils.length ? 0.05 : 1e-6;
                 for (let y0 = 0; y0 < stepY; y0++) {
                     for (let x = 0; x < N; x++) {
-                        // Build R x R normal equation S^T S x_vec = S^T y_vec (4 coils >= R)
                         const rows = [];
                         for (let r = 0; r < R; r++) rows.push((y0 + r * stepY) % N);
-                        // Solve small R x R system via regularized normal equations
                         const A = Array.from({ length: R }, () => new Array(R).fill(0));
                         const b = new Array(R).fill(0);
                         for (let i = 0; i < R; i++) {
-                            A[i][i] += 1e-4;
-                            for (let c = 0; c < 4; c++) {
+                            A[i][i] += reg;
+                            for (const c of activeCoils) {
                                 const sic = sensMaps[c][rows[i]][x];
                                 b[i] += sic * aliasedCoils[c][y0][x];
                                 for (let j = 0; j < R; j++) {
@@ -1146,9 +1373,8 @@
                                 }
                             }
                         }
-                        // Gaussian elimination for R <= 3
                         for (let i = 0; i < R; i++) {
-                            const piv = A[i][i] || 1e-6;
+                            const piv = A[i][i] || 1e-8;
                             for (let j = i; j < R; j++) A[i][j] /= piv;
                             b[i] /= piv;
                             for (let k = 0; k < R; k++) {
@@ -1165,11 +1391,12 @@
                 }
             }
 
+            const coilLabel = coilIndex === 'all' ? 'Combinada (4 bobinas)' : coils[activeCoils[0]].name;
             return {
                 staticViews: {
                     coil_map: {
                         plotType: 'plot_image',
-                        data: { z: sensMaps[0] },
+                        data: { z: selectedCoilMap },
                         opts: { colorscale: 'Viridis', reversescale: false, showColorbar: true }
                     },
                     recon: {
@@ -1178,7 +1405,7 @@
                         opts: { zmin: 0, zmax: 1.05 }
                     }
                 },
-                readout: `Aceleración <b>R = ${R}×</b> (${Math.round(100 / R)}% de líneas) | Reconstrucción SENSE: <b>${enableSense ? 'ACTIVADA (imagen desplegada)' : 'DESACTIVADA (aliasing visible)'}</b>`
+                readout: `Aceleración <b>R = ${R}×</b> (${Math.round(100 / R)}% de líneas · ${coilLabel}) | SENSE: <b>${enableSense ? (R > activeCoils.length ? `Subdeterminado (R=${R} > ${activeCoils.length} bobina${activeCoils.length > 1 ? 's' : ''})` : 'ACTIVADA (imagen desplegada)') : 'DESACTIVADA (aliasing visible)'}</b>`
             };
         }
     }
@@ -1193,26 +1420,53 @@
 
             if (mode === 'discretization') {
                 const res = Number(state.matrixSize || 64);
+                const zeroPad = Boolean(state.zeroPad);
                 const N = 64;
                 const ph = generateBrainPhantom2D(N);
                 const K = dft2D(ph, null, false);
                 const keepHalf = Math.min(N / 2, Math.floor(res / 2));
-                const fRe = Array.from({ length: N }, () => new Float64Array(N));
-                const fIm = Array.from({ length: N }, () => new Float64Array(N));
-                for (let ky = 0; ky < N; ky++) {
-                    const sy = ky > N / 2 ? ky - N : ky;
-                    for (let kx = 0; kx < N; kx++) {
-                        const sx = kx > N / 2 ? kx - N : kx;
-                        if (Math.abs(sx) < keepHalf && Math.abs(sy) < keepHalf) {
-                            fRe[ky][kx] = K.re[ky][kx];
-                            fIm[ky][kx] = K.im[ky][kx];
+
+                let img2d, profY, xAxis, mid;
+                if (zeroPad || res >= N) {
+                    const fRe = Array.from({ length: N }, () => new Float64Array(N));
+                    const fIm = Array.from({ length: N }, () => new Float64Array(N));
+                    for (let ky = 0; ky < N; ky++) {
+                        const sy = ky > N / 2 ? ky - N : ky;
+                        for (let kx = 0; kx < N; kx++) {
+                            const sx = kx > N / 2 ? kx - N : kx;
+                            if (Math.abs(sx) < keepHalf && Math.abs(sy) < keepHalf) {
+                                fRe[ky][kx] = K.re[ky][kx];
+                                fIm[ky][kx] = K.im[ky][kx];
+                            }
                         }
                     }
+                    const rec = dft2D(fRe, fIm, true);
+                    img2d = rec.re.map((r, y) => Array.from(r, (v, x) => Math.hypot(v, rec.im[y][x])));
+                    mid = Math.floor(N / 2);
+                    profY = img2d[mid];
+                    xAxis = Array.from({ length: N }, (_, i) => i);
+                } else {
+                    // Native res x res matrix without k-space zero-padding
+                    const nRe = Array.from({ length: res }, () => new Float64Array(res));
+                    const nIm = Array.from({ length: res }, () => new Float64Array(res));
+                    const scale = (res * res) / (N * N);
+                    for (let ky = 0; ky < res; ky++) {
+                        const srcY = ky < res / 2 ? ky : N - (res - ky);
+                        for (let kx = 0; kx < res; kx++) {
+                            const srcX = kx < res / 2 ? kx : N - (res - kx);
+                            nRe[ky][kx] = K.re[srcY][srcX] * scale;
+                            nIm[ky][kx] = K.im[srcY][srcX] * scale;
+                        }
+                    }
+                    const rec = dft2D(nRe, nIm, true);
+                    img2d = rec.re.map((r, y) => Array.from(r, (v, x) => Math.hypot(v, rec.im[y][x])));
+                    mid = Math.floor(res / 2);
+                    profY = img2d[mid];
+                    xAxis = Array.from({ length: res }, (_, i) => (i / res) * N);
                 }
-                const rec = dft2D(fRe, fIm, true);
-                const img2d = rec.re.map((r, y) => Array.from(r, (v, x) => Math.hypot(v, rec.im[y][x])));
-                const mid = Math.floor(N / 2);
-                const xAxis = Array.from({ length: N }, (_, i) => i);
+
+                const refMid = Math.floor(N / 2);
+                const refX = Array.from({ length: N }, (_, i) => i);
 
                 return {
                     staticViews: {
@@ -1221,63 +1475,78 @@
                             plotType: 'plot_line',
                             data: {
                                 series: [
-                                    { x: xAxis, y: Array.from(ph[mid]), name: 'Ideal', color: '#38bdf8', dash: 'dash' },
-                                    { x: xAxis, y: img2d[mid], name: `Matriz ${res}×${res}`, color: '#facc15' }
+                                    { x: refX, y: Array.from(ph[refMid]), name: 'Continuo / Ideal (64)', color: '#38bdf8', dash: 'dash' },
+                                    { x: xAxis, y: profY, name: zeroPad ? `${res}×${res} + zero-pad 64×64` : `Matriz nativa ${res}×${res}`, color: '#facc15', mode: zeroPad ? 'lines' : 'lines+markers' }
                                 ]
                             },
                             opts: { xLabel: 'Posición x', yLabel: 'Intensidad', yRange: [-0.08, 1.18] }
                         }
                     },
-                    readout: `Matriz <b>${res}×${res}</b>: truncar el espacio k genera pérdida de detalle y oscilaciones de <b>Gibbs</b> en bordes abruptos (1D y 2D).`
+                    readout: `Matriz <b>${res}×${res}</b> ${zeroPad ? '(zero-padding en espacio k → 64×64)' : '(resolución nativa)'}: truncar frecuencias produce pixelación y anillos de <b>Gibbs</b>.`
                 };
             }
 
             if (mode === 'susceptibility') {
                 const strength = state.dipoleStrength !== undefined ? state.dipoleStrength : 40;
                 const seqType = state.sequence || 'GRE';
-                const N = 40;
+                const N = 64;
                 const ph = generateBrainPhantom2D(N);
                 const dB0 = Array.from({ length: N }, (_, y) =>
                     Array.from({ length: N }, (_, x) => {
-                        const dx = x - N * 0.62, dy = y - N * 0.45;
-                        const r2 = dx * dx + dy * dy + 3;
-                        return (strength * (dx * dx - dy * dy)) / (r2 * r2) * 15;
+                        const dx = x - N * 0.60, dy = y - N * 0.44;
+                        const r2 = dx * dx + dy * dy + 6;
+                        return (strength * (dx * dx - dy * dy)) / (r2 * r2) * 28;
                     })
                 );
-                const out = ph.map((row, y) => row.map((v, x) => {
-                    const drop = seqType === 'GRE' ? Math.exp(-Math.abs(dB0[y][x]) * 0.14) : Math.exp(-Math.abs(dB0[y][x]) * 0.02);
-                    return v * drop;
-                }));
+                // Both T2* signal dropout AND geometric spatial shift along readout x
+                const out = Array.from({ length: N }, (_, y) =>
+                    Array.from({ length: N }, (_, x) => {
+                        const shift = Math.round(dB0[y][x] * (seqType === 'GRE' ? 0.18 : 0.09));
+                        const srcX = Math.min(N - 1, Math.max(0, x - shift));
+                        const drop = seqType === 'GRE' ? Math.exp(-Math.abs(dB0[y][x]) * 0.12) : Math.exp(-Math.abs(dB0[y][x]) * 0.015);
+                        return ph[y][srcX] * drop;
+                    })
+                );
                 return {
                     staticViews: {
                         db0: { plotType: 'plot_image', data: { z: dB0 }, opts: { colorscale: 'RdBu', reversescale: true, showColorbar: true } },
                         img: { plotType: 'plot_image', data: { z: out }, opts: { zmin: 0, zmax: 1.05 } }
                     },
-                    readout: `Susceptibilidad (${seqType}): ${seqType === 'GRE' ? 'caída severa por T₂* cerca del implante/aire' : 'Spin Echo refasa gran parte de la pérdida de señal'}.`
+                    readout: `Susceptibilidad (${seqType}): el dipolo ΔB₀ desplaza píxeles (distorsión geométrica) y ${seqType === 'GRE' ? 'causa vacío de señal T₂*' : 'SE refasa gran parte de la pérdida de señal'}.`
                 };
             }
 
             if (mode === 'motion') {
-                const amp = state.motionAmp || 3.0;
-                const N = 40;
+                const amp = state.motionAmp !== undefined ? Number(state.motionAmp) : 3.0;
+                const comp = Boolean(state.motionComp);
+                const N = 64;
                 const ph = generateBrainPhantom2D(N);
-                const K = dft2D(ph, null, false);
-                for (let ky = 0; ky < N; ky++) {
-                    const shift = amp * Math.sin(ky * 0.9);
-                    for (let kx = 0; kx < N; kx++) {
-                        const ang = (2 * Math.PI * ky * shift) / N;
-                        const r = K.re[ky][kx], im = K.im[ky][kx];
-                        K.re[ky][kx] = r * Math.cos(ang) - im * Math.sin(ang);
-                        K.im[ky][kx] = r * Math.sin(ang) + im * Math.cos(ang);
+                let out;
+                if (amp === 0 || comp) {
+                    out = ph.map(r => Array.from(r));
+                } else {
+                    const K = dft2D(ph, null, false);
+                    for (let ky = 0; ky < N; ky++) {
+                        const shift = amp * Math.sin(ky * 0.9);
+                        for (let kx = 0; kx < N; kx++) {
+                            const ang = (2 * Math.PI * ky * shift) / N;
+                            const r = K.re[ky][kx], im = K.im[ky][kx];
+                            K.re[ky][kx] = r * Math.cos(ang) - im * Math.sin(ang);
+                            K.im[ky][kx] = r * Math.sin(ang) + im * Math.cos(ang);
+                        }
                     }
+                    const rec = dft2D(K.re, K.im, true);
+                    out = rec.re.map((r, y) => Array.from(r, (v, x) => Math.hypot(v, rec.im[y][x])));
                 }
-                const rec = dft2D(K.re, K.im, true);
-                const out = rec.re.map((r, y) => Array.from(r, (v, x) => Math.hypot(v, rec.im[y][x])));
                 return {
                     staticViews: {
                         img: { plotType: 'plot_image', data: { z: out }, opts: { zmin: 0, zmax: 1.05 } }
                     },
-                    readout: `Movimiento amplitud <b>${amp.toFixed(1)} px</b>: inconsistencias de fase entre líneas generan fantasmas en dirección de fase (vertical).`
+                    readout: amp === 0
+                        ? 'Amplitud <b>0.0 px</b>: sin movimiento durante el escaneo, imagen nítida sin fantasmas.'
+                        : comp
+                            ? `Compensación por software <b>ACTIVA</b> (desplazamiento ±${amp.toFixed(1)} px corregido en espacio k): fantasmas eliminados.`
+                            : `Movimiento amplitud <b>${amp.toFixed(1)} px</b>: inconsistencias de fase entre líneas ky generan fantasmas en dirección de fase (vertical).`
                 };
             }
 
@@ -1290,15 +1559,15 @@
                     tMs.push(t);
                     const phi = 2 * Math.PI * chemShiftHz * (t / 1000);
                     const wx = 0.5, wy = 0;
-                    const fx = 0.5 * Math.cos(phi), fy = 0.5 * Math.sin(phi);
+                    const fx = 0.5 * Math.cos(phi), fy = -0.5 * Math.sin(phi);
                     const nx = wx + fx, ny = wy + fy;
                     const mm = Math.hypot(nx, ny);
                     mag.push(mm);
                     timeline.push({
                         tMs: t,
                         vectors: [
-                            { mx: 1, my: 0, freqHz: 0 },
-                            { mx: Math.cos(phi), my: Math.sin(phi), freqHz: chemShiftHz }
+                            { mx: 1, my: 0, freqHz: 0, label: 'Agua (0 Hz)' },
+                            { mx: Math.cos(phi), my: -Math.sin(phi), freqHz: -chemShiftHz, label: `Grasa (-${chemShiftHz.toFixed(0)} Hz)` }
                         ],
                         netVector: { mx: nx, my: ny },
                         mag: mm

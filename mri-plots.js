@@ -128,12 +128,14 @@
             const gyVals = (gy && gy.length) ? gy : zeros;
             const gzVals = (gz && gz.length) ? gz : zeros;
             const showAdc = opts.showAdc !== false;
+            const separateRf = Boolean(opts.separateRfAxis);
 
             const traces = [
                 {
                     x: tMs, y: rf, name: '|B₁| (μT)', type: 'scatter', mode: 'lines',
                     line: { color: this.theme.rfColor, width: 2 },
-                    fill: 'tozeroy', fillcolor: 'rgba(56, 189, 248, 0.16)'
+                    fill: 'tozeroy', fillcolor: 'rgba(56, 189, 248, 0.16)',
+                    yaxis: separateRf ? 'y2' : 'y'
                 },
                 {
                     x: tMs, y: gx, name: 'Gx (mT/m)', type: 'scatter', mode: 'lines',
@@ -184,7 +186,8 @@
                 for (const win of adcWindows) {
                     shapes.push({
                         type: 'rect', xref: 'x', yref: 'paper',
-                        x0: win.startMs, x1: win.endMs, y0: 0, y1: 1,
+                        x0: win.startMs, x1: win.endMs,
+                        y0: 0, y1: separateRf ? 0.58 : 1,
                         fillcolor: this.theme.adcColor,
                         line: { color: 'rgba(244, 63, 94, 0.55)', width: 1 }
                     });
@@ -213,13 +216,29 @@
                     gridOpt,
                     xExtra
                 )),
-                yaxis: this._axisStyle(yLabel, Object.assign(
-                    { title: { text: yLabel, font: { size: 10 }, standoff: 4 }, zeroline: true },
+                yaxis: this._axisStyle(separateRf ? 'G (mT/m)' : yLabel, Object.assign(
+                    {
+                        title: { text: separateRf ? 'G (mT/m)' : yLabel, font: { size: 10 }, standoff: 4 },
+                        zeroline: true,
+                        domain: separateRf ? [0, 0.56] : undefined
+                    },
                     gridOpt
                 )),
                 shapes,
                 annotations
             });
+            if (separateRf) {
+                layout.yaxis2 = this._axisStyle('B₁', Object.assign(
+                    {
+                        title: { text: 'B₁ (norm.)', font: { size: 10 }, standoff: 4 },
+                        zeroline: true,
+                        range: [0, 2.3],
+                        domain: [0.64, 1.0],
+                        anchor: 'x'
+                    },
+                    gridOpt
+                ));
+            }
 
             return this._render(container, traces, layout);
         }
@@ -330,6 +349,7 @@
                 tipColors.push(v.freqHz !== undefined ? v.freqHz : 0);
             }
 
+            const hasLabels = vectors.some(v => v.label);
             const traces = [
                 {
                     x: segX, y: segY, type: 'scatter', mode: 'lines',
@@ -337,8 +357,12 @@
                     hoverinfo: 'skip', showlegend: false
                 },
                 {
-                    x: tipX, y: tipY, type: 'scatter', mode: 'markers',
+                    x: tipX, y: tipY, type: 'scatter', mode: hasLabels ? 'markers+text' : 'markers',
                     name: 'Isocromas',
+                    text: hasLabels ? vectors.map(v => v.label || '') : undefined,
+                    textposition: 'top center',
+                    textfont: { size: 11, color: this.theme.fontColor },
+                    cliponaxis: false,
                     marker: {
                         size: 7,
                         color: tipColors,
@@ -379,8 +403,8 @@
 
             const layout = Object.assign(this._baseLayout(opts), {
                 hovermode: 'closest',
-                xaxis: this._axisStyle('Mx', { range: [-1.18, 1.18], scaleanchor: 'y' }),
-                yaxis: this._axisStyle('My', { range: [-1.18, 1.18] })
+                xaxis: this._axisStyle(opts.xLabel || 'Mx', { range: [-1.18, 1.18], scaleanchor: 'y' }),
+                yaxis: this._axisStyle(opts.yLabel || 'My', { range: [-1.18, 1.18] })
             });
 
             return this._render(container, traces, layout);
